@@ -30,8 +30,8 @@
 
     <label class="panel master">
       <span class="label">
-        <b>Saran langkah</b>
-        <small>Panah &amp; eval di chess.com</small>
+        <b data-i18n="hintsTitle">Saran langkah</b>
+        <small data-i18n="hintsSub">Panah &amp; eval di chess.com</small>
       </span>
       <input type="checkbox" role="switch" id="enabled">
       <span class="track"></span>
@@ -41,20 +41,20 @@
       <section class="panel list">
         <label class="row">
           <span class="label">
-            <b>Auto jalan</b>
-            <small>Jalankan langkah terbaik otomatis</small>
+            <b data-i18n="autoTitle">Auto jalan</b>
+            <small data-i18n="autoSub">Jalankan langkah terbaik otomatis</small>
           </span>
           <input type="checkbox" role="switch" id="autoMove">
           <span class="track"></span>
         </label>
         <div class="subblock" id="delayWrap">
           <div class="block-head">
-            <span>Jeda gerak</span>
+            <span data-i18n="delayTitle">Jeda gerak</span>
             <span class="hint" id="delayDesc"></span>
           </div>
           <div class="seg" id="autoDelay" role="group" aria-label="Jeda gerak">
-            <button type="button" data-k="autoDelay" data-v="fast">Cepat</button>
-            <button type="button" data-k="autoDelay" data-v="natural">Natural</button>
+            <button type="button" data-k="autoDelay" data-v="fast" data-i18n="delayFast">Cepat</button>
+            <button type="button" data-k="autoDelay" data-v="natural" data-i18n="delayNatural">Natural</button>
           </div>
         </div>
       </section>
@@ -62,7 +62,7 @@
       <section class="panel group">
         <div class="block">
           <div class="block-head">
-            <b>Kekuatan Elo</b>
+            <b data-i18n="eloTitle">Kekuatan Elo</b>
             <span class="hint" id="eloDesc"></span>
           </div>
           <div class="seg" id="elo" role="group" aria-label="Kekuatan Elo">
@@ -75,19 +75,19 @@
 
         <div class="block">
           <div class="block-head">
-            <b>Mode analisis</b>
+            <b data-i18n="modeTitle">Mode analisis</b>
             <span class="hint" id="modeDesc"></span>
           </div>
           <div class="seg" id="mode" role="group" aria-label="Mode analisis">
-            <button type="button" data-k="mode" data-v="fast">Cepat</button>
-            <button type="button" data-k="mode" data-v="balanced">Seimbang</button>
-            <button type="button" data-k="mode" data-v="deep">Dalam</button>
+            <button type="button" data-k="mode" data-v="fast" data-i18n="modeFast">Cepat</button>
+            <button type="button" data-k="mode" data-v="balanced" data-i18n="modeBalanced">Seimbang</button>
+            <button type="button" data-k="mode" data-v="deep" data-i18n="modeDeep">Dalam</button>
           </div>
         </div>
 
         <div class="block">
           <div class="block-head">
-            <b>Gaya panah</b>
+            <b data-i18n="arrowTitle">Gaya panah</b>
             <span class="hint" id="arrowDesc"></span>
           </div>
           <div class="seg" id="arrowStyle" role="group" aria-label="Gaya panah">
@@ -106,7 +106,7 @@
 
         <div class="block">
           <div class="block-head">
-            <b>Jumlah panah</b>
+            <b data-i18n="countTitle">Jumlah panah</b>
             <span class="hint" id="hintsDesc">Auto 1–5</span>
           </div>
           <div class="seg" id="maxHints" role="group" aria-label="Jumlah panah">
@@ -121,42 +121,42 @@
 
       <section class="panel list">
         <label class="row">
-          <span>Pre-analisis (Ponder)</span>
+          <span data-i18n="optPonder">Pre-analisis (Ponder)</span>
           <input type="checkbox" role="switch" id="ponder">
           <span class="track"></span>
         </label>
         <label class="row">
-          <span>Peringatan blunder</span>
+          <span data-i18n="optBlunder">Peringatan blunder</span>
           <input type="checkbox" role="switch" id="blunderAlert">
           <span class="track"></span>
         </label>
         <label class="row">
-          <span>Prioritas langkah brilliant (!!)</span>
+          <span data-i18n="optBrilliant">Prioritas langkah brilliant (!!)</span>
           <input type="checkbox" role="switch" id="brilliant">
           <span class="track"></span>
         </label>
         <label class="row">
-          <span>Balasan terbaik lawan</span>
+          <span data-i18n="optThreat">Balasan terbaik lawan</span>
           <input type="checkbox" role="switch" id="showThreat">
           <span class="track"></span>
         </label>
         <label class="row">
-          <span>Highlight kotak terbaik</span>
+          <span data-i18n="optHighlight">Highlight kotak terbaik</span>
           <input type="checkbox" role="switch" id="highlightSq">
           <span class="track"></span>
         </label>
         <label class="row">
-          <span>HUD evaluasi</span>
+          <span data-i18n="optEval">HUD evaluasi</span>
           <input type="checkbox" role="switch" id="showEval">
           <span class="track"></span>
         </label>
         <label class="row">
-          <span>Persentase menang</span>
+          <span data-i18n="optPercent">Persentase menang</span>
           <input type="checkbox" role="switch" id="showPercent">
           <span class="track"></span>
         </label>
         <label class="row">
-          <span>Panah kuda L</span>
+          <span data-i18n="optKnightL">Panah kuda L</span>
           <input type="checkbox" role="switch" id="knightL">
           <span class="track"></span>
         </label>
@@ -165,8 +165,14 @@
   </main>
 
   <footer>
-    <span class="shortcut"><kbd>Alt</kbd><kbd>X</kbd> panah &nbsp; <kbd>Alt</kbd><kbd>A</kbd> auto</span>
-    <button type="button" id="reset">Reset</button>
+    <span class="shortcut"><kbd>Alt</kbd><kbd>X</kbd> <span data-i18n="keyHints">panah</span> &nbsp; <kbd>Alt</kbd><kbd>A</kbd> <span data-i18n="keyAuto">auto</span></span>
+    <div class="foot-actions">
+      <div class="seg lang-seg" id="lang" role="group" aria-label="Language">
+        <button type="button" data-k="lang" data-v="id">ID</button>
+        <button type="button" data-k="lang" data-v="en">EN</button>
+      </div>
+      <button type="button" id="reset">Reset</button>
+    </div>
   </footer>
   <script src="../defaults.js"></script>
   <script src="popup.js"></script>

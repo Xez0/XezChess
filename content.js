@@ -36,6 +36,7 @@
   const DELAYS = { fast: [300, 600], natural: [800, 1800] };
 
   const settings = { ...DEFAULTS };
+  const isEn = () => settings.lang === 'en';
   let lastFen = null;
   let lastHref = location.href;
   let pendingFen = null;
@@ -209,7 +210,7 @@
           wdl: wdl ? [Number(wdl[1]), Number(wdl[2]), Number(wdl[3])] : null
         });
       }
-      if (dp && busy && !lines.length) setStatus(`Menganalisis… kedalaman ${dp[1]}`);
+      if (dp && busy && !lines.length) setStatus(isEn() ? `Analyzing… depth ${dp[1]}` : `Menganalisis… kedalaman ${dp[1]}`);
     } else if (line.startsWith('bestmove')) {
       clearTimeout(watchdog);
       const wasPonder = pondering;
@@ -218,7 +219,7 @@
       if (!wasPonder && busyFen === lastFen) {
         lines = rankLines([...found.entries()].sort((a, b) => a[0] - b[0]).map(([, l]) => l), lastFen);
         checkBlunder();
-        setStatus(lines.length ? '' : 'Tidak ada langkah');
+        setStatus(lines.length ? '' : (isEn() ? 'No legal moves' : 'Tidak ada langkah'));
         draw();
         scheduleAutoMove();
         publishLive();
@@ -319,8 +320,8 @@
     lastPlayerBest = null;
     if (drop < 18) return '';
     clearTimeout(alertTimer);
-    const tag = drop >= 30 ? 'Blunder' : 'Kesalahan';
-    blunderText = `${tag} (−${drop}%) · Terbaik: ${bestWas.slice(0, 2)}→${bestWas.slice(2, 4)}`;
+    const tag = drop >= 30 ? 'Blunder' : (isEn() ? 'Mistake' : 'Kesalahan');
+    blunderText = `${tag} (−${drop}%) · ${isEn() ? 'Best' : 'Terbaik'}: ${bestWas.slice(0, 2)}→${bestWas.slice(2, 4)}`;
     alertTimer = setTimeout(() => { blunderText = ''; draw(); }, 4500);
     return blunderText;
   }
@@ -414,7 +415,11 @@
     const sign = sideToMove(lastFen) === 'b' ? -1 : 1;
     const pct = sign === 1 ? winPercent(l) : 100 - winPercent(l);
     const ev = evalLabel(lastFen, l);
-    const who = pct >= 55 ? `Putih ${ev}` : pct <= 45 ? `Hitam ${ev}` : `Seimbang ${ev}`;
+    const who = pct >= 55
+      ? `${isEn() ? 'White' : 'Putih'} ${ev}`
+      : pct <= 45
+        ? `${isEn() ? 'Black' : 'Hitam'} ${ev}`
+        : `${isEn() ? 'Equal' : 'Seimbang'} ${ev}`;
     ov.score.textContent = `${who} · ${Math.max(pct, 100 - pct)}%`;
     ov.hud.className = `xc-hud ${pct >= 55 ? 'win-w' : pct <= 45 ? 'win-b' : ''}`;
 
@@ -896,10 +901,10 @@
     lastFen = fen;
     if (lastMovedFen !== fen) lastMovedFen = null;
     if (!ready) {
-      setStatus('Engine menyiapkan diri…');
+      setStatus(isEn() ? 'Preparing engine…' : 'Engine menyiapkan diri…');
       return initEngine();
     }
-    setStatus('Menganalisis…');
+    setStatus(isEn() ? 'Analyzing…' : 'Menganalisis…');
     analyze(fen);
   }, POLL_MS);
 
