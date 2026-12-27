@@ -16,6 +16,7 @@
   const HASH_MB = 64;
   const PONDER_MS = 1200;
   const WATCHDOG_SLACK_MS = 8000; // on top of movetime
+  const ENGINE_JITTER_MS = 200; // ±200ms variance on movetime to avoid fixed-timing fingerprints
   const SVG = 'http://www.w3.org/2000/svg';
 
   // Arrow colour per rank, best first.
@@ -179,7 +180,8 @@
     try { worker?.terminate(); } catch { /* already gone */ }
     worker = null;
     setStatus('Engine restart…');
-    setTimeout(initEngine, 1000);
+    const delay = 800 + Math.round(Math.random() * 600); // human-like restart delay 800-1400ms
+    setTimeout(initEngine, delay);
   }
 
   function onEngineLine(line) {
@@ -269,10 +271,12 @@
       worker.postMessage('ucinewgame');
     }
     const { depth, movetime } = MODES[settings.mode] || MODES.balanced;
+    const jitter = Math.round((Math.random() * 2 - 1) * ENGINE_JITTER_MS);
+    const effectiveTime = Math.max(100, movetime + jitter);
     clearTimeout(watchdog);
-    watchdog = setTimeout(() => busy && restartEngine(), movetime + WATCHDOG_SLACK_MS);
+    watchdog = setTimeout(() => busy && restartEngine(), effectiveTime + WATCHDOG_SLACK_MS);
     worker.postMessage(`position fen ${fen}`);
-    worker.postMessage(`go depth ${depth} movetime ${movetime}`);
+    worker.postMessage(`go depth ${depth} movetime ${effectiveTime}`);
   }
 
   // Warm the transposition table on the predicted reply while opponent thinks.
