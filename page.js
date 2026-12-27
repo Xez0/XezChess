@@ -1,8 +1,11 @@
-// Runs in the page's MAIN world so it can read game FEN, playingAs, and call move().
+// Runs in the page's MAIN world so it can read game FEN, playingAs, and perform human-like mouse moves.
 (() => {
   'use strict';
 
   const getBoard = () => document.querySelector('wc-chess-board') || document.querySelector('#board');
+  const rand = (lo, hi) => lo + Math.random() * (hi - lo);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let moving = false;
 
   function isBoardOpen(board) {
     const r = board.getBoundingClientRect();
@@ -29,37 +32,85 @@
     const file = sq.charCodeAt(0) - 96;
     const rank = Number(sq[1]);
     const flip = board.classList.contains('flipped');
-    const jx = (Math.random() - 0.5) * 0.28;
-    const jy = (Math.random() - 0.5) * 0.28;
+    const jx = (Math.random() + Math.random() - 1) * 0.24;
+    const jy = (Math.random() + Math.random() - 1) * 0.24;
     return {
       x: r.left + ((flip ? 8 - file : file - 1) + 0.5 + jx) * (r.width / 8),
       y: r.top + ((flip ? rank - 1 : 8 - rank) + 0.5 + jy) * (r.height / 8)
     };
   }
 
-  function dragSq(board, from, to) {
-    const a = sqPoint(board, from);
-    const b = sqPoint(board, to);
-    const t1 = document.elementFromPoint(a.x, a.y) || board;
-    t1.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, view: window, clientX: a.x, clientY: a.y, button: 0, buttons: 1, pointerId: 1, isPrimary: true }));
-    document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, view: window, clientX: b.x, clientY: b.y, button: 0, buttons: 1, pointerId: 1, isPrimary: true }));
-    const t2 = document.elementFromPoint(b.x, b.y) || board;
-    t2.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, view: window, clientX: b.x, clientY: b.y, button: 0, buttons: 0, pointerId: 1, isPrimary: true }));
+  function emit(target, pType, mType, x, y, buttons) {
+    const base = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0, buttons };
+    target.dispatchEvent(new PointerEvent(pType, { ...base, pointerId: 1, pointerType: 'mouse', isPrimary: true, pressure: buttons ? 0.5 : 0 }));
+    if (mType) target.dispatchEvent(new MouseEvent(mType, base));
   }
 
-  window.addEventListener('xezchess-move', (e) => {
+  async function moveArc(a, b, buttons) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy) || 1;
+    const bend = (Math.random() < 0.5 ? -1 : 1) * Math.min(24, dist * rand(0.06, 0.16));
+    const ctrl = { x: (a.x + b.x) / 2 - (dy / dist) * bend, y: (a.y + b.y) / 2 + (dx / dist) * bend };
+    const steps = Math.max(6, Math.min(13, Math.round(dist / 28)));
+    for (let i = 1; i <= steps; i++) {
+      const u = i / steps;
+      const t = u * u * (3 - 2 * u); // smooth ease-in-out
+      const omt = 1 - t;
+      const x = omt * omt * a.x + 2 * omt * t * ctrl.x + t * t * b.x + (i < steps ? rand(-1.4, 1.4) : 0);
+      const y = omt * omt * a.y + 2 * omt * t * ctrl.y + t * t * b.y + (i < steps ? rand(-1.4, 1.4) : 0);
+      emit(document, 'pointermove', 'mousemove', x, y, buttons);
+      await sleep(rand(12, 22));
+    }
+  }
+
+  async function clickSq(board, pt) {
+    const el = document.elementFromPoint(pt.x, pt.y) || board;
+    emit(el, 'pointerdown', 'mousedown', pt.x, pt.y, 1);
+    await sleep(rand(35, 80));
+    const upEl = document.elementFromPoint(pt.x, pt.y) || el;
+    emit(upEl, 'pointerup', 'mouseup', pt.x, pt.y, 0);
+    upEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: pt.x, clientY: pt.y, button: 0 }));
+  }
+
+  async function humanPointerMove(board, from, to) {
+    const a = sqPoint(board, from);
+    const b = sqPoint(board, to);
+    if (Math.random() < 0.45) {
+      await clickSq(board, a);
+      await sleep(rand(45, 95));
+      await moveArc(a, b, 0);
+      await sleep(rand(20, 50));
+      await clickSq(board, b);
+    } else {
+      const t1 = document.elementFromPoint(a.x, a.y) || board;
+      emit(t1, 'pointerdown', 'mousedown', a.x, a.y, 1);
+      await sleep(rand(40, 85));
+      await moveArc(a, b, 1);
+      await sleep(rand(20, 50));
+      const t2 = document.elementFromPoint(b.x, b.y) || board;
+      emit(t2, 'pointerup', 'mouseup', b.x, b.y, 0);
+    }
+  }
+
+  window.addEventListener('xezchess-move', async (e) => {
+    if (moving) return;
     const board = getBoard();
     const game = board?.game;
     let ok = false;
     if (game && typeof game.move === 'function' && e.detail && isBoardOpen(board)) {
+      moving = true;
       const before = game.getFEN?.();
       try {
-        const res = game.move({ ...e.detail, animate: true, userGenerated: true });
-        ok = Boolean(res) && game.getFEN?.() !== before;
-      } catch { /* ignore illegal or stale move */ }
-      if (!ok) {
-        dragSq(board, e.detail.from, e.detail.to);
+        await humanPointerMove(board, e.detail.from, e.detail.to);
+        await sleep(55);
         ok = game.getFEN?.() !== before;
+        if (!ok && isBoardOpen(board)) {
+          const res = game.move({ ...e.detail, animate: true, userGenerated: true });
+          ok = Boolean(res) && game.getFEN?.() !== before;
+        }
+      } catch { /* ignore illegal or stale move */ } finally {
+        moving = false;
       }
     }
     syncState();

@@ -5,6 +5,7 @@
   'use strict';
 
   const POLL_MS = 250;
+  const POLL_JITTER = 0.15; // ±15% random variance to avoid fixed-interval fingerprinting
   const SETTLE_MS = 300;
   // Analysis mode: Stockfish 19 NNUE depth + movetime budget per position.
   const MODES = {
@@ -33,7 +34,8 @@
   };
   const ECO = globalThis.XEZ_ECO || {};
   const DEFAULTS = globalThis.XEZ_DEFAULTS;
-  const DELAYS = { fast: [300, 600], natural: [800, 1800] };
+  const DELAYS = { fast: [300, 900], natural: [800, 3200] }; // wider, less predictable
+  const THINK_PAUSE_CHANCE = 0.12; // 12% chance of a longer "thinking" pause on important moves
 
   const settings = { ...DEFAULTS };
   const isEn = () => settings.lang === 'en';
@@ -785,6 +787,7 @@
   function playUciMove(uci, fenSnap) {
     const board = findBoard();
     if (!board || !uci || uci.length < 4) return false;
+    lastMovedFen = fenSnap;
     const detail = { from: uci.slice(0, 2), to: uci.slice(2, 4), fen: fenSnap };
     if (uci[4]) detail.promotion = uci[4];
     window.dispatchEvent(new CustomEvent('xezchess-move', { detail }));
@@ -815,11 +818,17 @@
     if (!uci || uci.length < 4) return;
     const [lo, hi] = DELAYS[settings.autoDelay] || DELAYS.natural;
     const fullMove = Number((lastFen || '').split(' ')[5]) || 1;
-    const bell = (Math.random() + Math.random()) / 2; // bell-shaped human timing
+    const bell = (Math.random() + Math.random()) / 2;
     let wait = lo + bell * (hi - lo);
     if (settings.autoDelay !== 'fast') {
-      if (fullMove <= 4) wait *= 0.6;
-      else if (fullMove > 6 && Math.random() < 0.14) wait += 900 + Math.random() * 1600;
+      if (fullMove <= 5) wait *= 0.55;
+      else if (lines[0]?.type === 'mate' || fullMove > 32) wait *= 0.72;
+      else {
+        const r = Math.random();
+        if (r < 0.12) wait = 450 + Math.random() * 320;
+        else if (r > 0.84) wait += 1100 + Math.random() * 1500;
+      }
+      if (Math.random() < THINK_PAUSE_CHANCE) wait += 1200 + Math.random() * 2800;
     }
     wait = Math.round(wait);
     const fenSnap = lastFen;
@@ -894,6 +903,11 @@
 
   // --- wiring ----------------------------------------------------------
 
+  function pollInterval() {
+    const jitter = 1 + (Math.random() * 2 - 1) * POLL_JITTER;
+    return Math.round(POLL_MS * jitter);
+  }
+
   setInterval(() => {
     if (!settings.enabled) return;
     if (location.href !== lastHref) {
@@ -929,7 +943,7 @@
     }
     setStatus(isEn() ? 'Analyzing…' : 'Menganalisis…');
     analyze(fen);
-  }, POLL_MS);
+  }, pollInterval());
 
   const relayout = () => {
     if (overlay?.board.isConnected && lines.length) draw();
