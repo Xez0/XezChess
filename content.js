@@ -49,6 +49,7 @@
   let alertTimer = null;
   let lines = []; // [{ type: 'cp' | 'mate', value, uci, reply, wdl? }], best first
   let lastPlayerBest = null; // { fen, pct, uci } before user moved
+  let gameScores = [];
   let blunderText = '';
   let status = '';
   let overlay = null;
@@ -276,6 +277,7 @@
     }
     if (fen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')) {
       worker.postMessage('ucinewgame');
+      gameScores = [];
     }
     const { depth, movetime } = MODES[settings.mode] || MODES.balanced;
     const placement = (fen || '').split(' ')[0];
@@ -283,7 +285,10 @@
     const fullMove = Number((fen || '').split(' ')[5]) || 1;
     const posScale = (fullMove >= 8 && fullMove <= 35 && nonPawns >= 4) ? 1.25 : (nonPawns <= 2 ? 0.75 : 1);
     const jitter = Math.round((Math.random() * 2 - 1) * ENGINE_JITTER_MS);
-    const effectiveTime = Math.max(100, Math.round(movetime * posScale) + jitter);
+    let effectiveTime = Math.max(100, Math.round(movetime * posScale) + jitter);
+    const sec = getMyClockSeconds();
+    if (sec !== null && sec < 10) effectiveTime = Math.min(effectiveTime, 220);
+    else if (sec !== null && sec < 25) effectiveTime = Math.min(effectiveTime, 450);
     clearTimeout(watchdog);
     watchdog = setTimeout(() => busy && restartEngine(), effectiveTime + WATCHDOG_SLACK_MS);
     worker.postMessage(`position fen ${fen}`);
@@ -385,12 +390,13 @@
       lastPlayerBest = { fen: lastFen, pct: winPercent(lines[0]), uci: lines[0].uci };
       return '';
     }
-    if (!settings.blunderAlert || !lastPlayerBest) return '';
+    if (!lastPlayerBest) return '';
     const nowPct = 100 - winPercent(lines[0]); // opponent to move -> flip to player's POV
-    const drop = lastPlayerBest.pct - nowPct;
+    const drop = Math.max(0, lastPlayerBest.pct - nowPct);
     const bestWas = lastPlayerBest.uci;
     lastPlayerBest = null;
-    if (drop < 18) return '';
+    gameScores.push(drop <= 2 ? 100 : drop <= 7 ? 88 : drop <= 17 ? 70 : drop <= 29 ? 42 : 12);
+    if (!settings.blunderAlert || drop < 18) return '';
     clearTimeout(alertTimer);
     const tag = drop >= 30 ? 'Blunder' : (isEn() ? 'Mistake' : 'Kesalahan');
     blunderText = `${tag} (−${drop}%) · ${isEn() ? 'Best' : 'Terbaik'}: ${bestWas.slice(0, 2)}→${bestWas.slice(2, 4)}`;
@@ -412,6 +418,8 @@
     const placement = lastFen.split(' ')[0];
     const pct = sign === 1 ? winPercent(l) : 100 - winPercent(l);
     const best = `${l.uci.slice(0, 2)}→${l.uci.slice(2, 4)}`;
+    const accuracy = gameScores.length ? Math.round(gameScores.reduce((a, b) => a + b, 0) / gameScores.length) : null;
+    const tactic = detectTactic(lastFen, l.uci);
     try {
       chrome.storage?.local?.set({
         xcLive: {
@@ -420,6 +428,8 @@
           mate: l.type === 'mate',
           best,
           brilliant: !!l.brilliant,
+          tactic,
+          accuracy,
           wdl,
           opening: ECO[placement] || ''
         }
@@ -441,6 +451,7 @@
   // Random class prefix per session so fixed overlay fingerprints don't persist.
   const PREFIX = 'x' + Math.random().toString(36).slice(2, 8);
   const cls = (name) => `${PREFIX}-${name}`;
+  const evtPrefix = PREFIX.replace(/[^a-z0-9]/gi, '');
 
   const isAnalysisPage = () => /\/(analysis|game-review)(\/|$)/.test(location.pathname);
 
@@ -787,6 +798,61 @@
     return !isSquareAttacked(next, tr, tc, !enemyIsWhite) || capVal === 0;
   }
 
+  function detectTactic(fen, uci) {
+    const grid = parseBoard(fen);
+    if (!grid || !uci || uci.length < 4) return '';
+    const fc = uci.charCodeAt(0) - 97, fr = 8 - Number(uci[1]);
+    const tc = uci.charCodeAt(2) - 97, tr = 8 - Number(uci[3]);
+    if (fc < 0 || fc > 7 || fr < 0 || fr > 7 || tc < 0 || tc > 7 || tr < 0 || tr > 7) return '';
+    const mover = grid[fr][fc];
+    if (!mover) return '';
+    const moverWhite = mover === mover.toUpperCase();
+    const lo = mover.toLowerCase();
+    const mVal = PIECE_VAL[lo] || 1;
+    const next = grid.map((r) => r.slice());
+    next[tr][tc] = uci[4] ? (moverWhite ? uci[4].toUpperCase() : uci[4].toLowerCase()) : mover;
+    next[fr][fc] = '';
+
+    // 1. Fork: piece attacks >=2 higher-value or undefended enemy pieces (or King)
+    const attacked = [];
+    const dirs = lo === 'n'
+      ? [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]
+      : [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+    for (const [dr, dc] of dirs) {
+      if (lo === 'p' && (dr !== (moverWhite ? -1 : 1) || Math.abs(dc) !== 1)) continue;
+      if (lo === 'b' && (!dr || !dc)) continue;
+      if (lo === 'r' && (dr && dc)) continue;
+      const maxK = (lo === 'n' || lo === 'k' || lo === 'p') ? 1 : 7;
+      let firstEnemy = null;
+      for (let k = 1; k <= maxK; k++) {
+        const nr = tr + dr * k, nc = tc + dc * k;
+        if (nr < 0 || nr > 7 || nc < 0 || nc > 7) break;
+        const ch = next[nr][nc];
+        if (!ch) continue;
+        if ((ch === ch.toUpperCase()) === moverWhite) break;
+        const eVal = PIECE_VAL[ch.toLowerCase()] || 1;
+        if (!firstEnemy) {
+          firstEnemy = { r: nr, c: nc, val: eVal };
+          if (eVal > mVal || (eVal >= 3 && !isSquareAttacked(next, nr, nc, !moverWhite))) attacked.push(firstEnemy);
+        } else {
+          if (eVal > firstEnemy.val) return 'pin';
+          if (firstEnemy.val >= 5 && firstEnemy.val > eVal) return 'skewer';
+          break;
+        }
+        if (maxK === 1) break;
+      }
+    }
+    if (attacked.length >= 2) return 'fork';
+    return '';
+  }
+
+  function getMyClockSeconds() {
+    const el = document.querySelector('.clock-bottom .clock-time-monospace, .clock-bottom, [data-cy="clock-bottom"]');
+    const txt = (el?.textContent || '').trim();
+    const m = txt.match(/(\d+):(\d+(?:\.\d+)?)/);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  }
+
   function rankLines(rawLines, fen) {
     if (!settings.brilliant || rawLines.length < 1) return rawLines;
     const best = rawLines[0];
@@ -817,9 +883,9 @@
   function playUciMove(uci, fenSnap) {
     const board = findBoard();
     if (!board || !uci || uci.length < 4) return false;
+    lastMovedFen = fenSnap;
     const detail = { from: uci.slice(0, 2), to: uci.slice(2, 4), fen: fenSnap };
     if (uci[4]) detail.promotion = uci[4];
-    // Random event name prefix to avoid fixed custom-event fingerprints.
     const evtPrefix = PREFIX.replace(/[^a-z0-9]/gi, '');
     window.dispatchEvent(new CustomEvent(`${evtPrefix}-move`, { detail }));
     return true;
@@ -861,7 +927,14 @@
         else if (r > 0.84) wait += 900 + Math.random() * 1400;
       }
     }
-    wait = Math.round(wait);
+    const sec = getMyClockSeconds();
+    if (sec !== null && sec < 10) {
+      wait = Math.round(140 + Math.random() * 180);
+    } else if (sec !== null && sec < 25) {
+      wait = Math.round(250 + Math.random() * 300);
+    } else {
+      wait = Math.round(wait);
+    }
     const fenSnap = lastFen;
     autoTimer = setTimeout(() => {
       autoTimer = null;
@@ -1005,6 +1078,7 @@
     if (!settings.enabled) {
       lines = [];
       lastPlayerBest = null;
+      gameScores = [];
       blunderText = '';
       try { chrome.storage?.local?.remove('xcLive'); } catch { /* orphaned */ }
     }
@@ -1020,6 +1094,7 @@
       pendingFen = null;
       lastMovedFen = null;
       lastPlayerBest = null;
+      gameScores = [];
       blunderText = '';
     }
   }, true);

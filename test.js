@@ -20,7 +20,7 @@ const sandbox = {
   clearTimeout: () => {}
 };
 
-const src = fs.readFileSync('content.js', 'utf8').replace(/\r?\n  initEngine\(\);/, '\n  return { winPercent, evalLabel, checkBlunder, isSacrifice, rankLines, hintCount, countPieces, pickBookMove, setState: (f, ls, s) => { lastFen = f; lines = ls; if (s) Object.assign(settings, s); } };');
+const src = fs.readFileSync('content.js', 'utf8').replace(/\r?\n  initEngine\(\);/, '\n  return { winPercent, evalLabel, checkBlunder, isSacrifice, rankLines, hintCount, countPieces, pickBookMove, detectTactic, setState: (f, ls, s) => { lastFen = f; lines = ls; if (s) Object.assign(settings, s); } };');
 const T = vm.runInNewContext(src, sandbox);
 
 // 1. winPercent keeps non-mate moves distinct (<100%)
@@ -58,4 +58,6 @@ assert.ok(Object.keys(globalThis.XEZ_ECO).length > 3000);
 assert.strictEqual(globalThis.XEZ_ECO['rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR'], 'B20 · Sicilian Defense');
 assert.ok(T.pickBookMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'));
 assert.strictEqual(T.countPieces('8/8/8/4k3/8/4P3/4K3/8 w - - 0 1'), 3);
+assert.strictEqual(T.detectTactic('r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1', 'd5c7'), 'fork');
+assert.strictEqual(T.detectTactic('4k3/4r3/8/8/8/8/4R3/4K3 w - - 0 1', 'e2e4'), 'pin');
 console.log('ALL_TESTS_PASSED');

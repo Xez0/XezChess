@@ -21,6 +21,7 @@
       hintsAuto: 'Auto 1–4', hintsMax: (n) => `Maks ${n} panah`,
       white: 'Putih', black: 'Hitam', draw: 'Seri',
       mate: 'skakmat', winning: 'menang', advantage: 'unggul', equal: 'Seimbang', bestPrefix: 'Saran ',
+      accuracy: 'Akurasi', tactic: { fork: 'Garpu', pin: 'Paku', skewer: 'Tusuk Sate' },
       modeDesc: { fast: 'Depth 14 (0.35 dtk)', balanced: 'Depth 22 (1 dtk)', deep: 'Depth 26 (2.5 dtk)' },
       eloDesc: { '1500': 'Menengah', '2000': 'Klub kuat', '2500': 'Grandmaster', max: 'Penuh (~3190)' },
       delayDesc: { fast: '0.3–0.6 dtk', natural: '0.8–1.8 dtk' },
@@ -46,6 +47,7 @@
       hintsAuto: 'Auto 1–4', hintsMax: (n) => `Max ${n} arrows`,
       white: 'White', black: 'Black', draw: 'Draw',
       mate: 'mate', winning: 'winning', advantage: 'better', equal: 'Equal', bestPrefix: 'Best ',
+      accuracy: 'Accuracy', tactic: { fork: 'Fork', pin: 'Pin', skewer: 'Skewer' },
       modeDesc: { fast: 'Depth 14 (0.35s)', balanced: 'Depth 22 (1s)', deep: 'Depth 26 (2.5s)' },
       eloDesc: { '1500': 'Intermediate', '2000': 'Club strong', '2500': 'Grandmaster', max: 'Full (~3190)' },
       delayDesc: { fast: '0.3–0.6s', natural: '0.8–1.8s' },
@@ -106,12 +108,14 @@
     const rightEl = $('liveEco');
     const isBril = !live.opening && !!live.brilliant;
     rightEl.className = `live-eco ${isBril ? 'bril' : ''}`;
-    rightEl.textContent = live.opening || (live.best ? `${live.brilliant ? '!! ' : L.bestPrefix}${live.best}` : '');
+    const tTag = (!live.opening && live.tactic && L.tactic[live.tactic]) ? `${L.tactic[live.tactic]} · ` : '';
+    rightEl.textContent = live.opening || (live.best ? `${live.brilliant ? '!! ' : tTag || L.bestPrefix}${live.best}` : '');
     const wdl = live.wdl;
     $('wdlW').style.width = wdl ? `${wdl[0]}%` : '0%';
     $('wdlD').style.width = wdl ? `${wdl[1]}%` : '0%';
     $('wdlL').style.width = wdl ? `${wdl[2]}%` : '0%';
-    $('wdlNums').textContent = wdl ? `${L.white} ${wdl[0]}%  ·  ${L.draw} ${wdl[1]}%  ·  ${L.black} ${wdl[2]}%` : '';
+    const acc = live.accuracy != null ? `${L.accuracy} ${live.accuracy}%  ·  ` : '';
+    $('wdlNums').textContent = wdl ? `${acc}${L.white} ${wdl[0]}%  ·  ${L.draw} ${wdl[1]}%  ·  ${L.black} ${wdl[2]}%` : '';
   }
 
   chrome.storage.local.get({ ...DEFAULTS, xcLive: null }, (stored) => {
