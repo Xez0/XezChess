@@ -1,0 +1,51 @@
+const assert = require('assert');
+const fs = require('fs');
+const vm = require('vm');
+
+require('./defaults.js');
+require('./eco.js');
+
+const fakeBoard = { dataset: { xcPlayAs: 'w' }, classList: { contains: () => false }, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }), style: {} };
+const sandbox = {
+  XEZ_DEFAULTS: globalThis.XEZ_DEFAULTS,
+  XEZ_ECO: globalThis.XEZ_ECO,
+  document: { querySelector: () => fakeBoard, querySelectorAll: () => [], addEventListener: () => {} },
+  window: { addEventListener: () => {}, dispatchEvent: () => {} },
+  location: { pathname: '/play/computer' },
+  ResizeObserver: class { observe() {} },
+  chrome: { runtime: { getURL: () => { throw new Error('skip'); } }, storage: { local: { get: () => {}, set: () => {}, remove: () => {} }, onChanged: { addListener: () => {} } } },
+  setInterval: () => 0,
+  setTimeout: () => 0,
+  clearTimeout: () => {}
+};
+
+const src = fs.readFileSync('content.js', 'utf8').replace(/\r?\n  initEngine\(\);/, '\n  return { winPercent, evalLabel, checkBlunder, isSacrifice, rankLines, setState: (f, ls) => { lastFen = f; lines = ls; } };');
+const T = vm.runInNewContext(src, sandbox);
+
+// 1. winPercent keeps non-mate moves distinct (<100%)
+assert.strictEqual(T.winPercent({ type: 'cp', value: 300, wdl: [998, 2, 0] }), 75);
+assert.strictEqual(T.winPercent({ type: 'mate', value: 2 }), 100);
+assert.strictEqual(T.winPercent({ type: 'mate', value: -2 }), 0);
+assert.strictEqual(T.evalLabel('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', { type: 'cp', value: -25 }), '+0.25');
+
+// 2. Brilliant sacrifice detection
+const sacFen = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 4';
+assert.strictEqual(T.isSacrifice(sacFen, 'c4f7'), true);
+assert.strictEqual(T.isSacrifice(sacFen, 'b1c3'), false);
+const ranked = T.rankLines([{ type: 'cp', value: 120, uci: 'b1c3' }, { type: 'cp', value: 100, uci: 'c4f7' }], sacFen);
+assert.strictEqual(ranked[0].uci, 'c4f7');
+assert.strictEqual(ranked[0].brilliant, true);
+
+// 3. Blunder alert on >=18% win drop, silent on /analysis
+T.setState('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', [{ type: 'cp', value: 100, uci: 'e2e4', wdl: [750, 200, 50] }]);
+assert.strictEqual(T.checkBlunder(), '');
+T.setState('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', [{ type: 'cp', value: 200, uci: 'e7e5', wdl: [700, 200, 100] }]);
+assert.ok(T.checkBlunder().startsWith('Kesalahan'));
+
+sandbox.location.pathname = '/analysis';
+T.setState('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', [{ type: 'cp', value: 400, uci: 'e2e4' }]);
+assert.strictEqual(T.checkBlunder(), '');
+
+// 4. Opening book lookup
+assert.strictEqual(globalThis.XEZ_ECO['rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR'], 'Pertahanan Sisilia');
+console.log('ALL_TESTS_PASSED');

@@ -1,0 +1,91 @@
+.xc-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.xc-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Compact floating evaluation pill aligned above the board's top-right edge. */
+.xc-hud {
+  position: absolute;
+  top: -30px;
+  right: 0;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 15, 16, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  color: #f4f4f5;
+  font: 600 11.5px/1 "Segoe UI Variable Text", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.xc-hud-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #71717a;
+}
+.xc-hud.win-w .xc-hud-dot { background: #f4f4f5; }
+.xc-hud.win-b .xc-hud-dot { background: #ff6b3d; }
+
+.xc-hud-meter {
+  display: flex;
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #27272a;
+}
+.xc-hud-meter i {
+  display: block;
+  height: 100%;
+  transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.xc-hud-w { background: #f4f4f5; }
+.xc-hud-d { background: #71717a; }
+
+/* Restyle chess.com's own left eval bar into a sleek dark-theme capsule. */
+.evaluation-bar-bar {
+  width: 12px !important;
+  border-radius: 999px !important;
+  background: #18181b !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1) !important;
+  overflow: hidden !important;
+}
+.evaluation-bar-fill {
+  background: #f4f4f5 !important;
+}
+.evaluation-bar-score,
+.evaluation-bar-scoreAbbreviated {
+  font: 650 9.5px/1 "Segoe UI Variable Text", system-ui, sans-serif !important;
+  letter-spacing: -0.02em !important;
+}
+
+/* Status & blunder notice at bottom-left of the board. */
+.xc-note {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: rgba(15, 15, 16, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+  font: 600 12px/1.35 "Segoe UI Variable Text", system-ui, sans-serif;
+}
+.xc-note:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .xc-hud-meter i { transition: none; }
+}

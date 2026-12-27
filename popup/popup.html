@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>XezChess</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="hero">
+    <img class="hero-art" src="hero.jpg" alt="" aria-hidden="true">
+    <div class="hero-bar">
+      <span class="name">XezChess</span>
+      <span class="pill" id="statusPill"><i class="dot"></i><span id="statusText">Aktif</span></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel live" id="liveBox" hidden>
+      <div class="live-top">
+        <span class="live-eval" id="liveEval">+0.00</span>
+        <span class="live-eco" id="liveEco"></span>
+      </div>
+      <div class="wdl-bar" aria-label="Peluang menang, seri, kalah">
+        <i class="wdl-w" id="wdlW"></i>
+        <i class="wdl-d" id="wdlD"></i>
+        <i class="wdl-l" id="wdlL"></i>
+      </div>
+      <div class="wdl-nums" id="wdlNums"></div>
+    </section>
+
+    <label class="panel master">
+      <span class="label">
+        <b>Saran langkah</b>
+        <small>Panah &amp; eval di chess.com</small>
+      </span>
+      <input type="checkbox" role="switch" id="enabled">
+      <span class="track"></span>
+    </label>
+
+    <fieldset id="opts">
+      <section class="panel list">
+        <label class="row">
+          <span class="label">
+            <b>Auto jalan</b>
+            <small>Jalankan langkah terbaik otomatis</small>
+          </span>
+          <input type="checkbox" role="switch" id="autoMove">
+          <span class="track"></span>
+        </label>
+        <div class="subblock" id="delayWrap">
+          <div class="block-head">
+            <span>Jeda gerak</span>
+            <span class="hint" id="delayDesc"></span>
+          </div>
+          <div class="seg" id="autoDelay" role="group" aria-label="Jeda gerak">
+            <button type="button" data-k="autoDelay" data-v="fast">Cepat</button>
+            <button type="button" data-k="autoDelay" data-v="natural">Natural</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel group">
+        <div class="block">
+          <div class="block-head">
+            <b>Kekuatan Elo</b>
+            <span class="hint" id="eloDesc"></span>
+          </div>
+          <div class="seg" id="elo" role="group" aria-label="Kekuatan Elo">
+            <button type="button" data-k="elo" data-v="1500">1500</button>
+            <button type="button" data-k="elo" data-v="2000">2000</button>
+            <button type="button" data-k="elo" data-v="2500">2500</button>
+            <button type="button" data-k="elo" data-v="max">Max</button>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <b>Mode analisis</b>
+            <span class="hint" id="modeDesc"></span>
+          </div>
+          <div class="seg" id="mode" role="group" aria-label="Mode analisis">
+            <button type="button" data-k="mode" data-v="fast">Cepat</button>
+            <button type="button" data-k="mode" data-v="balanced">Seimbang</button>
+            <button type="button" data-k="mode" data-v="deep">Dalam</button>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <b>Gaya panah</b>
+            <span class="hint" id="arrowDesc"></span>
+          </div>
+          <div class="seg" id="arrowStyle" role="group" aria-label="Gaya panah">
+            <button type="button" data-k="arrowStyle" data-v="1">1</button>
+            <button type="button" data-k="arrowStyle" data-v="2">2</button>
+            <button type="button" data-k="arrowStyle" data-v="3">3</button>
+            <button type="button" data-k="arrowStyle" data-v="4">4</button>
+            <button type="button" data-k="arrowStyle" data-v="5">5</button>
+            <button type="button" data-k="arrowStyle" data-v="6">6</button>
+            <button type="button" data-k="arrowStyle" data-v="7">7</button>
+            <button type="button" data-k="arrowStyle" data-v="8">8</button>
+            <button type="button" data-k="arrowStyle" data-v="9">9</button>
+            <button type="button" data-k="arrowStyle" data-v="10">10</button>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <b>Jumlah panah</b>
+            <span class="hint" id="hintsDesc">Auto 1–5</span>
+          </div>
+          <div class="seg" id="maxHints" role="group" aria-label="Jumlah panah">
+            <button type="button" data-k="maxHints" data-v="5">Auto</button>
+            <button type="button" data-k="maxHints" data-v="1">1</button>
+            <button type="button" data-k="maxHints" data-v="2">2</button>
+            <button type="button" data-k="maxHints" data-v="3">3</button>
+            <button type="button" data-k="maxHints" data-v="4">4</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel list">
+        <label class="row">
+          <span>Pre-analisis (Ponder)</span>
+          <input type="checkbox" role="switch" id="ponder">
+          <span class="track"></span>
+        </label>
+        <label class="row">
+          <span>Peringatan blunder</span>
+          <input type="checkbox" role="switch" id="blunderAlert">
+          <span class="track"></span>
+        </label>
+        <label class="row">
+          <span>Prioritas langkah brilliant (!!)</span>
+          <input type="checkbox" role="switch" id="brilliant">
+          <span class="track"></span>
+        </label>
+        <label class="row">
+          <span>Balasan terbaik lawan</span>
+          <input type="checkbox" role="switch" id="showThreat">
+          <span class="track"></span>
+        </label>
+        <label class="row">
+          <span>Highlight kotak terbaik</span>
+          <input type="checkbox" role="switch" id="highlightSq">
+          <span class="track"></span>
+        </label>
+        <label class="row">
+          <span>HUD evaluasi</span>
+          <input type="checkbox" role="switch" id="showEval">
+          <span class="track"></span>
+        </label>
+        <label class="row">
+          <span>Persentase menang</span>
+          <input type="checkbox" role="switch" id="showPercent">
+          <span class="track"></span>
+        </label>
+        <label class="row">
+          <span>Panah kuda L</span>
+          <input type="checkbox" role="switch" id="knightL">
+          <span class="track"></span>
+        </label>
+      </section>
+    </fieldset>
+  </main>
+
+  <footer>
+    <span class="shortcut"><kbd>Alt</kbd><kbd>X</kbd> panah &nbsp; <kbd>Alt</kbd><kbd>A</kbd> auto</span>
+    <button type="button" id="reset">Reset</button>
+  </footer>
+  <script src="../defaults.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
