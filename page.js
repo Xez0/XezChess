@@ -29,9 +29,11 @@
     const file = sq.charCodeAt(0) - 96;
     const rank = Number(sq[1]);
     const flip = board.classList.contains('flipped');
+    const jx = (Math.random() - 0.5) * 0.28;
+    const jy = (Math.random() - 0.5) * 0.28;
     return {
-      x: r.left + ((flip ? 8 - file : file - 1) + 0.5) * (r.width / 8),
-      y: r.top + ((flip ? rank - 1 : 8 - rank) + 0.5) * (r.height / 8)
+      x: r.left + ((flip ? 8 - file : file - 1) + 0.5 + jx) * (r.width / 8),
+      y: r.top + ((flip ? rank - 1 : 8 - rank) + 0.5 + jy) * (r.height / 8)
     };
   }
 

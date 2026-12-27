@@ -815,8 +815,13 @@
     if (!uci || uci.length < 4) return;
     const [lo, hi] = DELAYS[settings.autoDelay] || DELAYS.natural;
     const fullMove = Number((lastFen || '').split(' ')[5]) || 1;
-    const scale = fullMove <= 4 ? 0.65 : 1; // faster in familiar opening moves
-    const wait = Math.round((lo + Math.random() * (hi - lo)) * scale);
+    const bell = (Math.random() + Math.random()) / 2; // bell-shaped human timing
+    let wait = lo + bell * (hi - lo);
+    if (settings.autoDelay !== 'fast') {
+      if (fullMove <= 4) wait *= 0.6;
+      else if (fullMove > 6 && Math.random() < 0.14) wait += 900 + Math.random() * 1600;
+    }
+    wait = Math.round(wait);
     const fenSnap = lastFen;
     autoTimer = setTimeout(() => {
       autoTimer = null;
