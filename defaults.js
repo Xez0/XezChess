@@ -7,7 +7,6 @@ globalThis.XEZ_DEFAULTS = {
   brilliant: true,
   highlightSq: true,
   showThreat: true,
-  showEval: true,
   showPercent: true,
   knightL: true,
   openingBook: true,

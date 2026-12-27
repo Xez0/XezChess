@@ -2,7 +2,7 @@
   'use strict';
 
   const DEFAULTS = globalThis.XEZ_DEFAULTS;
-  const SWITCHES = ['enabled', 'autoMove', 'ponder', 'blunderAlert', 'brilliant', 'showThreat', 'highlightSq', 'showEval', 'showPercent', 'knightL', 'openingBook', 'tablebase'];
+  const SWITCHES = ['enabled', 'autoMove', 'ponder', 'blunderAlert', 'brilliant', 'showThreat', 'highlightSq', 'showPercent', 'knightL', 'openingBook', 'tablebase'];
   const I18N = {
     id: {
       hintsTitle: 'Saran langkah', hintsSub: 'Panah & eval di chess.com',
@@ -13,7 +13,7 @@
       arrowTitle: 'Gaya panah', countTitle: 'Jumlah panah',
       optPonder: 'Pre-analisis (Ponder)', optBlunder: 'Peringatan blunder',
       optBrilliant: 'Prioritas langkah brilliant (!!)', optThreat: 'Balasan terbaik lawan',
-      optHighlight: 'Highlight kotak terbaik', optEval: 'HUD evaluasi',
+      optHighlight: 'Highlight kotak terbaik',
       optPercent: 'Persentase menang', optKnightL: 'Panah kuda L',
       optBook: 'Variasi opening book', optTablebase: 'Endgame Syzygy (≤7 bidak)',
       keyHints: 'panah', keyAuto: 'auto',
@@ -38,7 +38,7 @@
       arrowTitle: 'Arrow style', countTitle: 'Arrow count',
       optPonder: 'Pre-analysis (Ponder)', optBlunder: 'Blunder alert',
       optBrilliant: 'Prioritize brilliant moves (!!)', optThreat: 'Opponent best reply',
-      optHighlight: 'Highlight best square', optEval: 'Evaluation HUD',
+      optHighlight: 'Highlight best square',
       optPercent: 'Win percentage', optKnightL: 'Knight L-arrow',
       optBook: 'Opening book variety', optTablebase: 'Syzygy endgame (≤7 pieces)',
       keyHints: 'hints', keyAuto: 'auto',

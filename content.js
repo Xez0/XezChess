@@ -438,71 +438,31 @@
 
   // --- overlay ---------------------------------------------------------
 
+  // Random class prefix per session so fixed overlay fingerprints don't persist.
+  const PREFIX = 'x' + Math.random().toString(36).slice(2, 8);
+  const cls = (name) => `${PREFIX}-${name}`;
+
   const isAnalysisPage = () => /\/(analysis|game-review)(\/|$)/.test(location.pathname);
 
   function ensureOverlay() {
     const board = findBoard();
     if (!board) return null;
     if (overlay?.host.isConnected && overlay.board === board) return overlay;
-    document.querySelectorAll('.xc-overlay').forEach((el) => el.remove());
+    document.querySelectorAll(`[class*="${PREFIX}-"]`).forEach((el) => el.remove());
 
     const host = document.createElement('div');
-    host.className = 'xc-overlay';
+    host.className = cls('overlay');
     const svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('class', 'xc-svg');
-
-    const hud = document.createElement('div');
-    hud.className = 'xc-hud';
-    const row = document.createElement('div');
-    row.className = 'xc-hud-row';
-    const dot = document.createElement('i');
-    dot.className = 'xc-hud-dot';
-    const score = document.createElement('span');
-    row.append(dot, score);
-    const meter = document.createElement('span');
-    meter.className = 'xc-hud-meter';
-    const wBar = document.createElement('i');
-    wBar.className = 'xc-hud-w';
-    const dBar = document.createElement('i');
-    dBar.className = 'xc-hud-d';
-    meter.append(wBar, dBar);
-    hud.append(row, meter);
+    svg.setAttribute('class', cls('svg'));
 
     const note = document.createElement('div');
-    note.className = 'xc-note';
-    host.append(svg, hud, note);
+    note.className = cls('note');
+    host.append(svg, note);
 
     if (getComputedStyle(board).position === 'static') board.style.position = 'relative';
     board.appendChild(host);
-    overlay = { board, host, svg, hud, score, wBar, dBar, note };
+    overlay = { board, host, svg, note };
     return overlay;
-  }
-
-  function drawHud(ov) {
-    const show = settings.showEval && lines.length && !isAnalysisPage();
-    ov.hud.style.display = show ? 'inline-flex' : 'none';
-    if (!show) return;
-
-    const l = lines[0];
-    const sign = sideToMove(lastFen) === 'b' ? -1 : 1;
-    const pct = sign === 1 ? winPercent(l) : 100 - winPercent(l);
-    const ev = evalLabel(lastFen, l);
-    const who = pct >= 55
-      ? `${isEn() ? 'White' : 'Putih'} ${ev}`
-      : pct <= 45
-        ? `${isEn() ? 'Black' : 'Hitam'} ${ev}`
-        : `${isEn() ? 'Equal' : 'Seimbang'} ${ev}`;
-    ov.score.textContent = `${who} · ${Math.max(pct, 100 - pct)}%`;
-    ov.hud.className = `xc-hud ${pct >= 55 ? 'win-w' : pct <= 45 ? 'win-b' : ''}`;
-
-    if (l.wdl) {
-      const [w, d] = sign === 1 ? l.wdl : [l.wdl[2], l.wdl[1]];
-      ov.wBar.style.width = `${Math.round(w / 10)}%`;
-      ov.dBar.style.width = `${Math.round(d / 10)}%`;
-    } else {
-      ov.wBar.style.width = `${pct}%`;
-      ov.dBar.style.width = '0%';
-    }
   }
 
   // chess.com marks a flipped board with `flipped`; otherwise look for where the "1" rank label sits.
@@ -857,14 +817,15 @@
   function playUciMove(uci, fenSnap) {
     const board = findBoard();
     if (!board || !uci || uci.length < 4) return false;
-    lastMovedFen = fenSnap;
     const detail = { from: uci.slice(0, 2), to: uci.slice(2, 4), fen: fenSnap };
     if (uci[4]) detail.promotion = uci[4];
-    window.dispatchEvent(new CustomEvent('xezchess-move', { detail }));
+    // Random event name prefix to avoid fixed custom-event fingerprints.
+    const evtPrefix = PREFIX.replace(/[^a-z0-9]/gi, '');
+    window.dispatchEvent(new CustomEvent(`${evtPrefix}-move`, { detail }));
     return true;
   }
 
-  window.addEventListener('xezchess-move-result', (e) => {
+  window.addEventListener(`${PREFIX.replace(/[^a-z0-9]/gi, '')}-move-result`, (e) => {
     const { ok, fen } = e.detail || {};
     if (ok && fen) {
       lastMovedFen = fen;
@@ -941,11 +902,7 @@
     ov.svg.replaceChildren();
     ov.note.textContent = settings.enabled ? (blunderText || status) : '';
 
-    if (!settings.enabled || !lines.length) {
-      ov.hud.style.display = 'none';
-      return;
-    }
-    drawHud(ov);
+    if (!settings.enabled || !lines.length) return;
     drawSquareHighlights(ov.svg, ov.board, rect, lines[0]?.uci);
     const sq = Math.min(rect.width, rect.height) / 8;
     drawThreatArrow(ov.svg, ov.board, rect, lines[0]?.reply, sq);
@@ -996,7 +953,7 @@
         }
         return setStatus(isEn() ? 'Board not found' : 'Papan belum ketemu');
       }
-      window.dispatchEvent(new CustomEvent('xezchess-ping'));
+      window.dispatchEvent(new CustomEvent(`${PREFIX.replace(/[^a-z0-9]/gi, '')}-ping`));
       const fen = normalizeFen(fenFromGame() || fenFromDom());
       if (!fen || fen === lastFen) return;
       // Wait for the position to settle so animations don't restart the search.
