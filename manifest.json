@@ -6,7 +6,7 @@
   "description": "__MSG_extDesc__",
   "minimum_chrome_version": "111",
   "permissions": ["storage"],
-  "host_permissions": ["https://www.chess.com/*", "https://tablebase.lichess.ovh/*"],
+  "host_permissions": ["https://www.chess.com/*"],
   "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "action": {
     "default_title": "XezChess",

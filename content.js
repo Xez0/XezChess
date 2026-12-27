@@ -301,8 +301,6 @@
     worker.postMessage(`go depth ${depth} movetime ${effectiveTime}`);
   }
 
-  const countPieces = (fen) => ((fen || '').split(' ')[0].match(/[pnbrqkPNBRQK]/g) || []).length;
-
   function pickBookMove(fen) {
     if (!settings.openingBook || !fen) return null;
     const entries = BOOK[fen.split(' ')[0]];
