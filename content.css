@@ -42,7 +42,3 @@
   font: 600 12px/1.35 "Segoe UI Variable Text", system-ui, sans-serif;
 }
 .xc-note:empty { display: none; }
-
-@media (prefers-reduced-motion: reduce) {
-  .xc-hud-meter i { transition: none; }
-}

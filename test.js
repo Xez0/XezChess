@@ -60,4 +60,5 @@ assert.ok(T.pickBookMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0
 assert.strictEqual(T.countPieces('8/8/8/4k3/8/4P3/4K3/8 w - - 0 1'), 3);
 assert.strictEqual(T.detectTactic('r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1', 'd5c7'), 'fork');
 assert.strictEqual(T.detectTactic('4k3/4r3/8/8/8/8/4R3/4K3 w - - 0 1', 'e2e4'), 'pin');
+assert.strictEqual(T.detectTactic('4k3/8/2n5/3p4/8/8/4R3/4K3 w - - 0 1', 'e2e4'), '');
 console.log('ALL_TESTS_PASSED');

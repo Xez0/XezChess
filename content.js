@@ -38,6 +38,13 @@
   const DEFAULTS = globalThis.XEZ_DEFAULTS;
   const DELAYS = { fast: [300, 900], natural: [800, 2600] };
 
+  // Random class/event/attribute prefix per session — shared to MAIN world via document root.
+  const PREFIX = 'x' + Math.random().toString(36).slice(2, 8);
+  const evtPrefix = PREFIX.replace(/[^a-z0-9]/gi, '');
+  document.documentElement?.setAttribute('data-board-key', PREFIX);
+  const DATA_FEN = `${evtPrefix}F`;
+  const DATA_COLOR = `${evtPrefix}C`;
+
   const settings = { ...DEFAULTS };
   const isEn = () => settings.lang === 'en';
   let lastFen = null;
@@ -63,9 +70,6 @@
   let activeElo = 'max';
   let found = new Map(); // multipv index -> line
   let watchdog = null;
-  const tbCache = new Map();
-  let tbBusy = false;
-  let tbCooldownUntil = 0;
 
   const findBoard = () => document.querySelector('wc-chess-board') || document.querySelector('#board');
   const sideToMove = (fen) => ((fen || '').split(' ')[1] === 'b' ? 'b' : 'w');
@@ -74,7 +78,7 @@
 
   // Preferred: MAIN-world FEN published onto board.dataset (keeps castling & en passant).
   function fenFromGame() {
-    const fen = findBoard()?.dataset?.xcFen;
+    const fen = findBoard()?.dataset?.[DATA_FEN];
     return fen && fen.split(' ')[0].split('/').length === 8 ? fen : null;
   }
 
@@ -125,6 +129,8 @@
   // Content scripts can't spawn Workers from chrome-extension:// URLs: fetch
   // both engine files, inline the JS in a Blob, and hand the wasm to the
   // worker by message (its fetch/instantiateStreaming are redirected to it).
+  // Names of the message types are randomized per session.
+  const MSG_WASM = `${evtPrefix}:wasm`;
   function initEngine() {
     if (worker) return;
     let jsUrl;
@@ -140,7 +146,7 @@
         const code = `
           let bin = null;
           self.addEventListener('message', function once(e) {
-            if (!e.data || e.data.type !== 'WASM_BUFFER') return;
+            if (!e.data || e.data.type !== ${JSON.stringify(MSG_WASM)}) return;
             bin = new Uint8Array(e.data.buffer);
             self.removeEventListener('message', once);
             start();
@@ -159,7 +165,7 @@
         URL.revokeObjectURL(blobUrl);
         worker.onmessage = (e) => onEngineLine(e.data);
         worker.onerror = () => restartEngine();
-        worker.postMessage({ type: 'WASM_BUFFER', buffer: wasm }, [wasm]);
+        worker.postMessage({ type: MSG_WASM, buffer: wasm }, [wasm]);
 
         // wasm init is async: poke `uci` until it answers `uciok`.
         let tries = 0;
@@ -293,49 +299,9 @@
     watchdog = setTimeout(() => busy && restartEngine(), effectiveTime + WATCHDOG_SLACK_MS);
     worker.postMessage(`position fen ${fen}`);
     worker.postMessage(`go depth ${depth} movetime ${effectiveTime}`);
-    probeTablebase(fen);
   }
 
   const countPieces = (fen) => ((fen || '').split(' ')[0].match(/[pnbrqkPNBRQK]/g) || []).length;
-
-  function applyTablebaseLines(fen, tbMoves) {
-    if (!tbMoves?.length || lastFen !== fen) return;
-    lines = tbMoves.slice(0, 4).map((m) => {
-      const oppWin = m.category === 'win';
-      const oppLoss = m.category === 'loss';
-      const dtz = Math.max(1, Math.ceil((Math.abs(m.dtz || 1) + 1) / 2));
-      return oppLoss
-        ? { type: 'mate', value: dtz, uci: m.uci, reply: '', tb: true }
-        : oppWin
-          ? { type: 'mate', value: -dtz, uci: m.uci, reply: '', tb: true }
-          : { type: 'cp', value: 0, uci: m.uci, reply: '', tb: true };
-    });
-    setStatus('');
-    draw();
-    scheduleAutoMove();
-    publishLive();
-  }
-
-  async function probeTablebase(fen) {
-    if (!settings.tablebase || typeof fetch !== 'function' || countPieces(fen) > 7 || Date.now() < tbCooldownUntil) return;
-    if (tbCache.has(fen)) return applyTablebaseLines(fen, tbCache.get(fen));
-    if (tbBusy) return;
-    tbBusy = true;
-    try {
-      const res = await fetch(`https://tablebase.lichess.ovh/standard?fen=${encodeURIComponent(fen)}`, {
-        signal: AbortSignal.timeout(2500)
-      });
-      if (res.status === 429) { tbCooldownUntil = Date.now() + 60000; return; }
-      if (!res.ok) return;
-      const data = await res.json();
-      if (Array.isArray(data?.moves) && data.moves.length) {
-        tbCache.set(fen, data.moves);
-        applyTablebaseLines(fen, data.moves);
-      }
-    } catch { /* offline or timeout: fall back to Stockfish */ } finally {
-      tbBusy = false;
-    }
-  }
 
   function pickBookMove(fen) {
     if (!settings.openingBook || !fen) return null;
@@ -448,10 +414,8 @@
 
   // --- overlay ---------------------------------------------------------
 
-  // Random class prefix per session so fixed overlay fingerprints don't persist.
-  const PREFIX = 'x' + Math.random().toString(36).slice(2, 8);
-  const cls = (name) => `${PREFIX}-${name}`;
-  const evtPrefix = PREFIX.replace(/[^a-z0-9]/gi, '');
+  // Keep generic overlay classes so content.css applies without a DOM <style> tag.
+  const cls = (name) => `xc-${name}`;
 
   const isAnalysisPage = () => /\/(analysis|game-review)(\/|$)/.test(location.pathname);
 
@@ -459,7 +423,7 @@
     const board = findBoard();
     if (!board) return null;
     if (overlay?.host.isConnected && overlay.board === board) return overlay;
-    document.querySelectorAll(`[class*="${PREFIX}-"]`).forEach((el) => el.remove());
+    document.querySelectorAll('.xc-overlay').forEach((el) => el.remove());
 
     const host = document.createElement('div');
     host.className = cls('overlay');
@@ -619,7 +583,7 @@
       // 7: Gradasi ekor pudar
       let defs = svg.querySelector('defs');
       if (!defs) { defs = document.createElementNS(SVG, 'defs'); svg.appendChild(defs); }
-      const gid = `xcg-${idTag}-${uci}`;
+      const gid = `${evtPrefix}-g-${idTag}-${uci}`;
       const lg = elNS('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: from.x, y1: from.y, x2: to.x, y2: to.y });
       const op = isThreat ? 0.8 : 1;
       lg.appendChild(elNS('stop', { offset: '0%', 'stop-color': color.fill, 'stop-opacity': String(0.18 * op) }));
@@ -835,7 +799,7 @@
           firstEnemy = { r: nr, c: nc, val: eVal };
           if (eVal > mVal || (eVal >= 3 && !isSquareAttacked(next, nr, nc, !moverWhite))) attacked.push(firstEnemy);
         } else {
-          if (eVal > firstEnemy.val) return 'pin';
+          if (eVal >= 5 && eVal > firstEnemy.val) return 'pin';
           if (firstEnemy.val >= 5 && firstEnemy.val > eVal) return 'skewer';
           break;
         }
@@ -875,7 +839,7 @@
   }
 
   function isMyTurn(board, fen) {
-    const ds = board?.dataset?.xcPlayAs;
+    const ds = board?.dataset?.[DATA_COLOR];
     const myColor = ds === 'w' || ds === 'b' ? ds : (isFlipped(board) ? 'b' : 'w');
     return sideToMove(fen) === myColor;
   }
@@ -886,13 +850,13 @@
     lastMovedFen = fenSnap;
     const detail = { from: uci.slice(0, 2), to: uci.slice(2, 4), fen: fenSnap };
     if (uci[4]) detail.promotion = uci[4];
-    const evtPrefix = PREFIX.replace(/[^a-z0-9]/gi, '');
-    window.dispatchEvent(new CustomEvent(`${evtPrefix}-move`, { detail }));
+    window.postMessage({ t: `${evtPrefix}-move`, d: detail }, '*');
     return true;
   }
 
-  window.addEventListener(`${PREFIX.replace(/[^a-z0-9]/gi, '')}-move-result`, (e) => {
-    const { ok, fen } = e.detail || {};
+  window.addEventListener('message', (e) => {
+    if (e.source !== window || e.data?.t !== `${evtPrefix}-move-result`) return;
+    const { ok, fen } = e.data.d || {};
     if (ok && fen) {
       lastMovedFen = fen;
       return;
@@ -1026,7 +990,7 @@
         }
         return setStatus(isEn() ? 'Board not found' : 'Papan belum ketemu');
       }
-      window.dispatchEvent(new CustomEvent(`${PREFIX.replace(/[^a-z0-9]/gi, '')}-ping`));
+      window.postMessage(`${evtPrefix}-ping`, '*');
       const fen = normalizeFen(fenFromGame() || fenFromDom());
       if (!fen || fen === lastFen) return;
       // Wait for the position to settle so animations don't restart the search.
