@@ -503,7 +503,7 @@
   const collides = (x, y, size, taken) =>
     taken.some((o) => Math.abs(x - o.x) < (size + o.s) * 0.95 && Math.abs(y - o.y) < (size + o.s) * 0.9);
 
-  function drawStyledArrow(svg, from, to, color, sq, uci, idTag, opacityScale = 1) {
+  function drawStyledArrow(svg, from, to, color, sq, uci, idTag, isThreat = false) {
     const style = String(settings.arrowStyle || '1');
     const shape = arrowShape(from, to, uci, sq);
     if (!shape) return null;
@@ -511,9 +511,26 @@
     const elNS = (tag, attrs) => {
       const n = document.createElementNS(SVG, tag);
       Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
-      if (opacityScale < 1 && !['linearGradient', 'stop'].includes(tag)) {
-        const baseOp = attrs.opacity !== undefined ? Number(attrs.opacity) : 1;
-        n.setAttribute('opacity', (baseOp * opacityScale).toFixed(2));
+      if (isThreat) {
+        if (tag === 'polygon') {
+          if (style === '5') {
+            n.setAttribute('opacity', '0.78');
+          } else if (style === '6') {
+            n.setAttribute('stroke-dasharray', `${(sq * 0.1).toFixed(1)} ${(sq * 0.07).toFixed(1)}`);
+            n.setAttribute('opacity', '0.78');
+          } else {
+            n.setAttribute('fill-opacity', '0.24');
+            n.setAttribute('stroke', color.fill);
+            n.setAttribute('stroke-width', Math.max(1.5, sq * 0.032).toFixed(1));
+            n.setAttribute('stroke-linejoin', 'round');
+            n.setAttribute('opacity', '0.88');
+          }
+        } else if (tag === 'path' || tag === 'polyline' || (tag === 'circle' && attrs.fill === 'none')) {
+          n.setAttribute('stroke-dasharray', `${(sq * 0.12).toFixed(1)} ${(sq * 0.08).toFixed(1)}`);
+          n.setAttribute('opacity', '0.76');
+        } else if (tag === 'circle') {
+          n.setAttribute('opacity', '0.76');
+        }
       }
       return n;
     };
@@ -561,8 +578,9 @@
       if (!defs) { defs = document.createElementNS(SVG, 'defs'); svg.appendChild(defs); }
       const gid = `xcg-${idTag}-${uci}`;
       const lg = elNS('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: from.x, y1: from.y, x2: to.x, y2: to.y });
-      lg.appendChild(elNS('stop', { offset: '0%', 'stop-color': color.fill, 'stop-opacity': String(0.18 * opacityScale) }));
-      lg.appendChild(elNS('stop', { offset: '100%', 'stop-color': color.fill, 'stop-opacity': String(0.95 * opacityScale) }));
+      const op = isThreat ? 0.8 : 1;
+      lg.appendChild(elNS('stop', { offset: '0%', 'stop-color': color.fill, 'stop-opacity': String(0.18 * op) }));
+      lg.appendChild(elNS('stop', { offset: '100%', 'stop-color': color.fill, 'stop-opacity': String(0.95 * op) }));
       defs.appendChild(lg);
       svg.appendChild(elNS('polygon', { points: polyPts, fill: `url(#${gid})` }));
     } else if (style === '8') {
@@ -828,7 +846,7 @@
     if (!settings.showThreat || !replyUci || replyUci.length < 4) return;
     const from = squareCenter(board, rect, replyUci.slice(0, 2));
     const to = squareCenter(board, rect, replyUci.slice(2, 4));
-    drawStyledArrow(svg, from, to, THREAT_COLOR, sq * 0.72, replyUci, 'threat', 0.8);
+    drawStyledArrow(svg, from, to, THREAT_COLOR, sq * 0.68, replyUci, 'threat', true);
   }
 
   function draw() {
