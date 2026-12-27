@@ -52,17 +52,30 @@
 
   const save = (patch) => chrome.storage.local.set(patch); // onChanged re-renders
 
+  function describeEval(live) {
+    const p = live.pct ?? 50;
+    if (live.mate) return `${p >= 50 ? 'Putih' : 'Hitam'} skakmat (${live.eval})`;
+    if (p >= 80) return `Putih menang (${live.eval})`;
+    if (p <= 20) return `Hitam menang (${live.eval})`;
+    if (p >= 56) return `Putih unggul (${live.eval})`;
+    if (p <= 44) return `Hitam unggul (${live.eval})`;
+    return `Seimbang (${live.eval})`;
+  }
+
   function renderLive(live) {
     const show = !!(state.enabled && live && live.eval);
     $('liveBox').hidden = !show;
     if (!show) return;
-    $('liveEval').textContent = `Eval ${live.eval}`;
-    $('liveEco').textContent = live.opening || '';
+    $('liveEval').textContent = describeEval(live);
+    const rightEl = $('liveEco');
+    const isBril = !live.opening && !!live.brilliant;
+    rightEl.className = `live-eco ${isBril ? 'bril' : ''}`;
+    rightEl.textContent = live.opening || (live.best ? `${live.brilliant ? '!! ' : 'Saran '}${live.best}` : '');
     const wdl = live.wdl;
     $('wdlW').style.width = wdl ? `${wdl[0]}%` : '0%';
     $('wdlD').style.width = wdl ? `${wdl[1]}%` : '0%';
     $('wdlL').style.width = wdl ? `${wdl[2]}%` : '0%';
-    $('wdlNums').textContent = wdl ? `Menang ${wdl[0]}%  ·  Seri ${wdl[1]}%  ·  Kalah ${wdl[2]}%` : '';
+    $('wdlNums').textContent = wdl ? `Putih ${wdl[0]}%  ·  Seri ${wdl[1]}%  ·  Hitam ${wdl[2]}%` : '';
   }
 
   chrome.storage.local.get({ ...DEFAULTS, xcLive: null }, (stored) => {

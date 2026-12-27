@@ -26,6 +26,7 @@
     { fill: '#6ee0c0', rim: '#0b4636' }
   ];
   const BRILLIANT_COLOR = { fill: '#22d3ee', rim: '#083344' };
+  const THREAT_COLOR = { fill: '#ff4d6d', rim: '#590d22' };
   const PIECES = {
     wp: 'P', wn: 'N', wb: 'B', wr: 'R', wq: 'Q', wk: 'K',
     bp: 'p', bn: 'n', bb: 'b', br: 'r', bq: 'q', bk: 'k'
@@ -336,9 +337,19 @@
       wdl = [wp, dp, Math.max(0, 100 - wp - dp)];
     }
     const placement = lastFen.split(' ')[0];
+    const pct = sign === 1 ? winPercent(l) : 100 - winPercent(l);
+    const best = `${l.uci.slice(0, 2)}→${l.uci.slice(2, 4)}`;
     try {
       chrome.storage?.local?.set({
-        xcLive: { eval: evalLabel(lastFen, l), wdl, opening: ECO[placement] || '' }
+        xcLive: {
+          eval: evalLabel(lastFen, l),
+          pct,
+          mate: l.type === 'mate',
+          best,
+          brilliant: !!l.brilliant,
+          wdl,
+          opening: ECO[placement] || ''
+        }
       });
     } catch { /* extension reloaded in another tab */ }
   }
@@ -369,9 +380,12 @@
 
     const hud = document.createElement('div');
     hud.className = 'xc-hud';
+    const row = document.createElement('div');
+    row.className = 'xc-hud-row';
     const dot = document.createElement('i');
     dot.className = 'xc-hud-dot';
     const score = document.createElement('span');
+    row.append(dot, score);
     const meter = document.createElement('span');
     meter.className = 'xc-hud-meter';
     const wBar = document.createElement('i');
@@ -379,7 +393,7 @@
     const dBar = document.createElement('i');
     dBar.className = 'xc-hud-d';
     meter.append(wBar, dBar);
-    hud.append(dot, score, meter);
+    hud.append(row, meter);
 
     const note = document.createElement('div');
     note.className = 'xc-note';
@@ -471,24 +485,38 @@
           { x: corner.x - (p1.x + p2.x) * w, y: corner.y - (p1.y + p2.y) * w }
         ]
       : [pt(b, p1, w), pt(b, p1, hw), to, pt(b, p1, -hw), pt(b, p1, -w)];
-    return { dir: d2, points: [pt(s, p1, w), ...mid, pt(s, p1, -w)] };
+    return {
+      dir: d2,
+      corner,
+      start: s,
+      base: b,
+      head: [pt(b, p2, hw), to, pt(b, p2, -hw)],
+      points: [pt(s, p1, w), ...mid, pt(s, p1, -w)]
+    };
   }
 
   const collides = (x, y, size, taken) =>
     taken.some((o) => Math.abs(x - o.x) < (size + o.s) * 0.95 && Math.abs(y - o.y) < (size + o.s) * 0.9);
 
-  function addArrow(svg, from, to, color, sq, uci, text, taken, rankIdx = 0) {
+  function drawStyledArrow(svg, from, to, color, sq, uci, idTag, opacityScale = 1) {
     const style = String(settings.arrowStyle || '1');
     const shape = arrowShape(from, to, uci, sq);
-    if (!shape) return;
+    if (!shape) return null;
     const pts = shape.points;
     const elNS = (tag, attrs) => {
       const n = document.createElementNS(SVG, tag);
       Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v));
+      if (opacityScale < 1 && !['linearGradient', 'stop'].includes(tag)) {
+        const baseOp = attrs.opacity !== undefined ? Number(attrs.opacity) : 1;
+        n.setAttribute('opacity', (baseOp * opacityScale).toFixed(2));
+      }
       return n;
     };
     const polyPts = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
     const dPerp = { x: -shape.dir.y, y: shape.dir.x };
+    const pathTo = (endPt) => shape.corner
+      ? `M ${from.x.toFixed(1)} ${from.y.toFixed(1)} L ${shape.corner.x.toFixed(1)} ${shape.corner.y.toFixed(1)} L ${endPt.x.toFixed(1)} ${endPt.y.toFixed(1)}`
+      : `M ${from.x.toFixed(1)} ${from.y.toFixed(1)} L ${endPt.x.toFixed(1)} ${endPt.y.toFixed(1)}`;
 
     if (style === '2') {
       // 2: Ramping Minimal
@@ -497,7 +525,7 @@
     } else if (style === '3') {
       // 3: Neon Glow
       svg.appendChild(elNS('polygon', {
-        points: polyPts, fill: color.fill, stroke: '#fff', 'stroke-width': '1',
+        points: polyPts, fill: color.fill, stroke: '#fff', 'stroke-width': '1', 'stroke-linejoin': 'round',
         opacity: '0.92', style: `filter:drop-shadow(0 0 6px ${color.fill})`
       }));
     } else if (style === '4') {
@@ -507,15 +535,15 @@
         'stroke-width': (sq * 0.08).toFixed(1), 'stroke-linejoin': 'round', opacity: '0.82'
       }));
     } else if (style === '5') {
-      // 5: Putus-putus (dashed shaft + solid head)
-      const headStart = pts[Math.floor(pts.length / 2) - 1];
-      svg.appendChild(elNS('line', {
-        x1: from.x.toFixed(1), y1: from.y.toFixed(1), x2: (to.x - shape.dir.x * sq * 0.25).toFixed(1), y2: (to.y - shape.dir.y * sq * 0.25).toFixed(1),
-        stroke: color.fill, 'stroke-width': (sq * 0.11).toFixed(1), 'stroke-dasharray': `${(sq * 0.14).toFixed(1)} ${(sq * 0.09).toFixed(1)}`,
-        'stroke-linecap': 'round', opacity: '0.9'
+      // 5: Putus-putus (supports L-bend)
+      svg.appendChild(elNS('path', {
+        d: pathTo(shape.base), fill: 'none', stroke: color.fill,
+        'stroke-width': (sq * 0.11).toFixed(1), 'stroke-dasharray': `${(sq * 0.14).toFixed(1)} ${(sq * 0.09).toFixed(1)}`,
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '0.9'
       }));
-      const h = pts.slice(Math.floor(pts.length / 2) - 1, Math.floor(pts.length / 2) + 2);
-      if (headStart) svg.appendChild(elNS('polygon', { points: h.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '), fill: color.fill, opacity: '0.95' }));
+      svg.appendChild(elNS('polygon', {
+        points: shape.head.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '), fill: color.fill, opacity: '0.95'
+      }));
     } else if (style === '6') {
       // 6: Hollow / Garis tepi
       svg.appendChild(elNS('polygon', {
@@ -526,17 +554,17 @@
       // 7: Gradasi ekor pudar
       let defs = svg.querySelector('defs');
       if (!defs) { defs = document.createElementNS(SVG, 'defs'); svg.appendChild(defs); }
-      const gid = `xcg-${rankIdx}-${uci}`;
+      const gid = `xcg-${idTag}-${uci}`;
       const lg = elNS('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse', x1: from.x, y1: from.y, x2: to.x, y2: to.y });
-      lg.appendChild(elNS('stop', { offset: '0%', 'stop-color': color.fill, 'stop-opacity': '0.18' }));
-      lg.appendChild(elNS('stop', { offset: '100%', 'stop-color': color.fill, 'stop-opacity': '0.95' }));
+      lg.appendChild(elNS('stop', { offset: '0%', 'stop-color': color.fill, 'stop-opacity': String(0.18 * opacityScale) }));
+      lg.appendChild(elNS('stop', { offset: '100%', 'stop-color': color.fill, 'stop-opacity': String(0.95 * opacityScale) }));
       defs.appendChild(lg);
       svg.appendChild(elNS('polygon', { points: polyPts, fill: `url(#${gid})` }));
     } else if (style === '8') {
-      // 8: Tactical Chevron
-      svg.appendChild(elNS('line', {
-        x1: from.x.toFixed(1), y1: from.y.toFixed(1), x2: to.x.toFixed(1), y2: to.y.toFixed(1),
-        stroke: color.fill, 'stroke-width': (sq * 0.09).toFixed(1), 'stroke-linecap': 'round', opacity: '0.9'
+      // 8: Tactical Chevron (supports L-bend)
+      svg.appendChild(elNS('path', {
+        d: pathTo(to), fill: 'none', stroke: color.fill,
+        'stroke-width': (sq * 0.09).toFixed(1), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '0.9'
       }));
       const arm = sq * 0.24;
       const pL = { x: to.x - shape.dir.x * arm + dPerp.x * arm * 0.85, y: to.y - shape.dir.y * arm + dPerp.y * arm * 0.85 };
@@ -546,10 +574,10 @@
         fill: 'none', stroke: color.fill, 'stroke-width': (sq * 0.09).toFixed(1), 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
       }));
     } else if (style === '9') {
-      // 9: Laser tipis + cincin target
-      svg.appendChild(elNS('line', {
-        x1: from.x.toFixed(1), y1: from.y.toFixed(1), x2: to.x.toFixed(1), y2: to.y.toFixed(1),
-        stroke: color.fill, 'stroke-width': (sq * 0.06).toFixed(1), 'stroke-linecap': 'round', opacity: '0.88'
+      // 9: Laser tipis + cincin target (supports L-bend)
+      svg.appendChild(elNS('path', {
+        d: pathTo(to), fill: 'none', stroke: color.fill,
+        'stroke-width': (sq * 0.06).toFixed(1), 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: '0.88'
       }));
       svg.appendChild(elNS('circle', {
         cx: to.x.toFixed(1), cy: to.y.toFixed(1), r: (sq * 0.22).toFixed(1),
@@ -557,17 +585,30 @@
       }));
       svg.appendChild(elNS('circle', { cx: to.x.toFixed(1), cy: to.y.toFixed(1), r: (sq * 0.08).toFixed(1), fill: color.fill }));
     } else if (style === '10') {
-      // 10: Tapered (ekor runcing melebar ke kepala)
+      // 10: Tapered (follows L-corner if knight)
       const hw = sq * 0.21;
-      const b = { x: to.x - shape.dir.x * sq * 0.34, y: to.y - shape.dir.y * sq * 0.34 };
-      const tp = [
-        from,
-        { x: b.x + dPerp.x * sq * 0.09, y: b.y + dPerp.y * sq * 0.09 },
-        { x: b.x + dPerp.x * hw, y: b.y + dPerp.y * hw },
-        to,
-        { x: b.x - dPerp.x * hw, y: b.y - dPerp.y * hw },
-        { x: b.x - dPerp.x * sq * 0.09, y: b.y - dPerp.y * sq * 0.09 }
-      ];
+      const b = shape.base;
+      const cw = sq * 0.045;
+      const cp = shape.corner ? { x: -shape.dir.y, y: shape.dir.x } : null;
+      const tp = shape.corner
+        ? [
+            from,
+            { x: shape.corner.x + cp.x * cw, y: shape.corner.y + cp.y * cw },
+            { x: b.x + dPerp.x * sq * 0.09, y: b.y + dPerp.y * sq * 0.09 },
+            { x: b.x + dPerp.x * hw, y: b.y + dPerp.y * hw },
+            to,
+            { x: b.x - dPerp.x * hw, y: b.y - dPerp.y * hw },
+            { x: b.x - dPerp.x * sq * 0.09, y: b.y - dPerp.y * sq * 0.09 },
+            { x: shape.corner.x - cp.x * cw, y: shape.corner.y - cp.y * cw }
+          ]
+        : [
+            from,
+            { x: b.x + dPerp.x * sq * 0.09, y: b.y + dPerp.y * sq * 0.09 },
+            { x: b.x + dPerp.x * hw, y: b.y + dPerp.y * hw },
+            to,
+            { x: b.x - dPerp.x * hw, y: b.y - dPerp.y * hw },
+            { x: b.x - dPerp.x * sq * 0.09, y: b.y - dPerp.y * sq * 0.09 }
+          ];
       svg.appendChild(elNS('polygon', { points: tp.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '), fill: color.fill, opacity: '0.9' }));
     } else {
       // 1: Klasik Tajam
@@ -576,7 +617,12 @@
         'stroke-width': Math.max(1.5, sq * 0.035).toFixed(1), 'stroke-linejoin': 'round', 'paint-order': 'stroke', opacity: '0.88'
       }));
     }
-    if (!text) return;
+    return shape;
+  }
+
+  function addArrow(svg, from, to, color, sq, uci, text, taken, rankIdx = 0) {
+    const shape = drawStyledArrow(svg, from, to, color, sq, uci, rankIdx);
+    if (!shape || !text) return;
 
     // Win% tag beside the head; walk outward until it clears the other tags.
     const size = Math.max(10, sq * 0.22);
@@ -777,16 +823,7 @@
     if (!settings.showThreat || !replyUci || replyUci.length < 4) return;
     const from = squareCenter(board, rect, replyUci.slice(0, 2));
     const to = squareCenter(board, rect, replyUci.slice(2, 4));
-    const shape = arrowShape(from, to, replyUci, sq * 0.72);
-    if (!shape) return;
-    const poly = document.createElementNS(SVG, 'polygon');
-    poly.setAttribute('points', shape.points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' '));
-    poly.setAttribute('fill', '#ff4d6d');
-    poly.setAttribute('stroke', '#4c0519');
-    poly.setAttribute('stroke-width', Math.max(1.2, sq * 0.025).toFixed(1));
-    poly.setAttribute('stroke-dasharray', `${(sq * 0.14).toFixed(1)} ${(sq * 0.1).toFixed(1)}`);
-    poly.setAttribute('opacity', '0.78');
-    svg.appendChild(poly);
+    drawStyledArrow(svg, from, to, THREAT_COLOR, sq * 0.72, replyUci, 'threat', 0.8);
   }
 
   function draw() {
