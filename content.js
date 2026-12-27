@@ -55,7 +55,7 @@
   let busy = false;
   let pondering = false;
   let busyFen = null;
-  let activeMultiPv = 5;
+  let activeMultiPv = 4;
   let activeElo = 'max';
   let found = new Map(); // multipv index -> line
   let watchdog = null;
@@ -240,7 +240,7 @@
   }
 
   const desiredMultiPv = () => {
-    const base = settings.maxHints > 0 && settings.maxHints < 5 ? settings.maxHints : 5;
+    const base = settings.maxHints > 0 && settings.maxHints <= 4 ? settings.maxHints : 4;
     return settings.brilliant && base < 3 ? 3 : base;
   };
 
@@ -355,12 +355,12 @@
     } catch { /* extension reloaded in another tab */ }
   }
 
-  // Auto: more arrows when winning, fewer when close. maxHints < 5 caps it.
+  // Auto: more arrows when winning, fewer when close (1–4). maxHints <= 4 caps it.
   function hintCount() {
     if (!lines.length) return 0;
     const pct = winPercent(lines[0]);
-    const auto = pct >= 80 ? 5 : pct >= 65 ? 4 : pct >= 55 ? 3 : pct >= 45 ? 2 : 1;
-    const cap = settings.maxHints > 0 && settings.maxHints < 5 ? settings.maxHints : 5;
+    const auto = pct >= 75 ? 4 : pct >= 60 ? 3 : pct >= 48 ? 2 : 1;
+    const cap = settings.maxHints > 0 && settings.maxHints <= 4 ? settings.maxHints : 4;
     return Math.min(auto, cap);
   }
 
