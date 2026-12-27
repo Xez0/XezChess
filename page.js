@@ -116,6 +116,17 @@
     }
   }
 
+  async function pickPromotion(board, promo, touch) {
+    const win = board.querySelector('.promotion-window') || document.querySelector('.promotion-window');
+    if (!win) return;
+    const col = board.dataset.xcPlayAs === 'b' ? 'b' : 'w';
+    const pieceEl = win.querySelector(`.promotion-piece.${col}${promo}, [data-piece="${col}${promo}"], .${col}${promo}`);
+    if (!pieceEl) return;
+    const pr = pieceEl.getBoundingClientRect();
+    if (!pr.width || !pr.height) return;
+    await clickSq(board, { x: pr.left + pr.width * rand(0.35, 0.65), y: pr.top + pr.height * rand(0.35, 0.65) }, touch);
+  }
+
   window.addEventListener('xezchess-move', async (e) => {
     if (moving) return;
     const board = getBoard();
@@ -126,9 +137,13 @@
       const before = game.getFEN?.();
       try {
         await humanPointerMove(board, e.detail.from, e.detail.to);
-        await sleep(55);
+        await sleep(e.detail.promotion ? rand(85, 160) : 55);
+        if (e.detail.promotion && game.getFEN?.() === before) {
+          await pickPromotion(board, e.detail.promotion, isTouchDevice());
+          await sleep(50);
+        }
         ok = game.getFEN?.() !== before;
-        if (!ok && isBoardOpen(board)) {
+        if (!ok && (e.detail.promotion || isBoardOpen(board))) {
           const res = game.move({ ...e.detail, animate: true, userGenerated: true });
           ok = Boolean(res) && game.getFEN?.() !== before;
         }

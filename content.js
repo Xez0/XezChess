@@ -35,8 +35,7 @@
   };
   const ECO = globalThis.XEZ_ECO || {};
   const DEFAULTS = globalThis.XEZ_DEFAULTS;
-  const DELAYS = { fast: [300, 900], natural: [800, 3200] }; // wider, less predictable
-  const THINK_PAUSE_CHANCE = 0.12; // 12% chance of a longer "thinking" pause on important moves
+  const DELAYS = { fast: [300, 900], natural: [800, 2600] };
 
   const settings = { ...DEFAULTS };
   const isEn = () => settings.lang === 'en';
@@ -163,13 +162,13 @@
           if (!worker || ready) return clearInterval(poke);
           if (tries++ >= 20) {
             clearInterval(poke);
-            setStatus('Engine gagal start');
+            setStatus(isEn() ? 'Engine failed to start' : 'Engine gagal start');
             return restartEngine();
           }
           worker.postMessage('uci');
         }, 500);
       })
-      .catch(() => setStatus('Engine gagal dimuat'));
+      .catch(() => setStatus(isEn() ? 'Engine failed to load' : 'Engine gagal dimuat'));
   }
 
   function restartEngine() {
@@ -179,7 +178,7 @@
     ready = false;
     try { worker?.terminate(); } catch { /* already gone */ }
     worker = null;
-    setStatus('Engine restart…');
+    setStatus(isEn() ? 'Restarting engine…' : 'Engine restart…');
     const delay = 800 + Math.round(Math.random() * 600); // human-like restart delay 800-1400ms
     setTimeout(initEngine, delay);
   }
@@ -830,9 +829,8 @@
       else {
         const r = Math.random();
         if (r < 0.12) wait = 450 + Math.random() * 320;
-        else if (r > 0.84) wait += 1100 + Math.random() * 1500;
+        else if (r > 0.84) wait += 900 + Math.random() * 1400;
       }
-      if (Math.random() < THINK_PAUSE_CHANCE) wait += 1200 + Math.random() * 2800;
     }
     wait = Math.round(wait);
     const fenSnap = lastFen;
@@ -912,42 +910,47 @@
     return Math.round(POLL_MS * jitter);
   }
 
-  setInterval(() => {
-    if (!settings.enabled) return;
-    if (location.href !== lastHref) {
-      lastHref = location.href;
-      lastFen = null;
-      pendingFen = null;
-      lastMovedFen = null;
-      lastPlayerBest = null;
-      blunderText = '';
-    }
-    if (!findBoard()) {
-      if (lastFen) {
+  function pollTick() {
+    try {
+      if (!settings.enabled) return;
+      if (location.href !== lastHref) {
+        lastHref = location.href;
         lastFen = null;
-        try { chrome.storage?.local?.remove('xcLive'); } catch { /* orphaned */ }
+        pendingFen = null;
+        lastMovedFen = null;
+        lastPlayerBest = null;
+        blunderText = '';
       }
-      return setStatus('Papan belum ketemu');
+      if (!findBoard()) {
+        if (lastFen) {
+          lastFen = null;
+          try { chrome.storage?.local?.remove('xcLive'); } catch { /* orphaned */ }
+        }
+        return setStatus(isEn() ? 'Board not found' : 'Papan belum ketemu');
+      }
+      window.dispatchEvent(new CustomEvent('xezchess-ping'));
+      const fen = normalizeFen(fenFromGame() || fenFromDom());
+      if (!fen || fen === lastFen) return;
+      // Wait for the position to settle so animations don't restart the search.
+      if (fen !== pendingFen) {
+        pendingFen = fen;
+        pendingSince = Date.now();
+        return;
+      }
+      if (Date.now() - pendingSince < SETTLE_MS) return;
+      lastFen = fen;
+      if (lastMovedFen !== fen) lastMovedFen = null;
+      if (!ready) {
+        setStatus(isEn() ? 'Preparing engine…' : 'Engine menyiapkan diri…');
+        return initEngine();
+      }
+      setStatus(isEn() ? 'Analyzing…' : 'Menganalisis…');
+      analyze(fen);
+    } finally {
+      setTimeout(pollTick, pollInterval());
     }
-    window.dispatchEvent(new CustomEvent('xezchess-ping'));
-    const fen = normalizeFen(fenFromGame() || fenFromDom());
-    if (!fen || fen === lastFen) return;
-    // Wait for the position to settle so animations don't restart the search.
-    if (fen !== pendingFen) {
-      pendingFen = fen;
-      pendingSince = Date.now();
-      return;
-    }
-    if (Date.now() - pendingSince < SETTLE_MS) return;
-    lastFen = fen;
-    if (lastMovedFen !== fen) lastMovedFen = null;
-    if (!ready) {
-      setStatus(isEn() ? 'Preparing engine…' : 'Engine menyiapkan diri…');
-      return initEngine();
-    }
-    setStatus(isEn() ? 'Analyzing…' : 'Menganalisis…');
-    analyze(fen);
-  }, pollInterval());
+  }
+  setTimeout(pollTick, pollInterval());
 
   const relayout = () => {
     if (overlay?.board.isConnected && lines.length) draw();

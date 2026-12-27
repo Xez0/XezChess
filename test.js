@@ -19,7 +19,7 @@ const sandbox = {
   clearTimeout: () => {}
 };
 
-const src = fs.readFileSync('content.js', 'utf8').replace(/\r?\n  initEngine\(\);/, '\n  return { winPercent, evalLabel, checkBlunder, isSacrifice, rankLines, setState: (f, ls) => { lastFen = f; lines = ls; } };');
+const src = fs.readFileSync('content.js', 'utf8').replace(/\r?\n  initEngine\(\);/, '\n  return { winPercent, evalLabel, checkBlunder, isSacrifice, rankLines, hintCount, setState: (f, ls, s) => { lastFen = f; lines = ls; if (s) Object.assign(settings, s); } };');
 const T = vm.runInNewContext(src, sandbox);
 
 // 1. winPercent keeps non-mate moves distinct (<100%)
@@ -46,6 +46,12 @@ sandbox.location.pathname = '/analysis';
 T.setState('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', [{ type: 'cp', value: 400, uci: 'e2e4' }]);
 assert.strictEqual(T.checkBlunder(), '');
 
-// 4. Opening book lookup
+// 4. Auto arrow count caps at 1-4
+T.setState('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', [{ type: 'mate', value: 1, uci: 'e2e4' }], { maxHints: 5 });
+assert.strictEqual(T.hintCount(), 4);
+T.setState('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', [{ type: 'mate', value: 1, uci: 'e2e4' }], { maxHints: 2 });
+assert.strictEqual(T.hintCount(), 2);
+
+// 5. Opening book lookup
 assert.strictEqual(globalThis.XEZ_ECO['rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR'], 'Pertahanan Sisilia');
 console.log('ALL_TESTS_PASSED');
