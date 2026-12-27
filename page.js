@@ -40,13 +40,31 @@
     };
   }
 
-  function emit(target, pType, mType, x, y, buttons) {
+  const isTouchDevice = () => navigator.maxTouchPoints > 0 && !!window.matchMedia?.('(pointer: coarse)')?.matches;
+
+  function emit(target, pType, mType, x, y, buttons, touch = false) {
     const base = { bubbles: true, cancelable: true, view: window, clientX: x, clientY: y, button: 0, buttons };
-    target.dispatchEvent(new PointerEvent(pType, { ...base, pointerId: 1, pointerType: 'mouse', isPrimary: true, pressure: buttons ? 0.5 : 0 }));
+    target.dispatchEvent(new PointerEvent(pType, {
+      ...base,
+      pointerId: 1,
+      pointerType: touch ? 'touch' : 'mouse',
+      width: touch ? 22 : 1,
+      height: touch ? 22 : 1,
+      isPrimary: true,
+      pressure: buttons ? (touch ? 0.65 : 0.5) : 0
+    }));
+    if (touch) {
+      if (typeof Touch === 'function' && typeof TouchEvent === 'function') {
+        const tType = pType === 'pointerdown' ? 'touchstart' : pType === 'pointermove' ? 'touchmove' : 'touchend';
+        const pt = new Touch({ identifier: 1, target, clientX: x, clientY: y, pageX: x + window.scrollX, pageY: y + window.scrollY, radiusX: 11, radiusY: 11, force: buttons ? 0.65 : 0 });
+        target.dispatchEvent(new TouchEvent(tType, { bubbles: true, cancelable: true, view: window, touches: tType === 'touchend' ? [] : [pt], targetTouches: tType === 'touchend' ? [] : [pt], changedTouches: [pt] }));
+      }
+      return;
+    }
     if (mType) target.dispatchEvent(new MouseEvent(mType, base));
   }
 
-  async function moveArc(a, b, buttons) {
+  async function moveArc(a, b, buttons, touch = false) {
     const dx = b.x - a.x;
     const dy = b.y - a.y;
     const dist = Math.hypot(dx, dy) || 1;
@@ -59,37 +77,42 @@
       const omt = 1 - t;
       const x = omt * omt * a.x + 2 * omt * t * ctrl.x + t * t * b.x + (i < steps ? rand(-1.4, 1.4) : 0);
       const y = omt * omt * a.y + 2 * omt * t * ctrl.y + t * t * b.y + (i < steps ? rand(-1.4, 1.4) : 0);
-      emit(document, 'pointermove', 'mousemove', x, y, buttons);
+      emit(document, 'pointermove', 'mousemove', x, y, buttons, touch);
       await sleep(rand(12, 22));
     }
   }
 
-  async function clickSq(board, pt) {
+  async function clickSq(board, pt, touch = false) {
     const el = document.elementFromPoint(pt.x, pt.y) || board;
-    emit(el, 'pointerdown', 'mousedown', pt.x, pt.y, 1);
+    emit(el, 'pointerdown', 'mousedown', pt.x, pt.y, 1, touch);
     await sleep(rand(35, 80));
     const upEl = document.elementFromPoint(pt.x, pt.y) || el;
-    emit(upEl, 'pointerup', 'mouseup', pt.x, pt.y, 0);
+    emit(upEl, 'pointerup', 'mouseup', pt.x, pt.y, 0, touch);
     upEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: pt.x, clientY: pt.y, button: 0 }));
   }
 
   async function humanPointerMove(board, from, to) {
+    const touch = isTouchDevice();
     const a = sqPoint(board, from);
     const b = sqPoint(board, to);
     if (Math.random() < 0.45) {
-      await clickSq(board, a);
-      await sleep(rand(45, 95));
-      await moveArc(a, b, 0);
-      await sleep(rand(20, 50));
-      await clickSq(board, b);
+      await clickSq(board, a, touch);
+      if (touch) {
+        await sleep(rand(110, 220));
+      } else {
+        await sleep(rand(45, 95));
+        await moveArc(a, b, 0, false);
+        await sleep(rand(20, 50));
+      }
+      await clickSq(board, b, touch);
     } else {
       const t1 = document.elementFromPoint(a.x, a.y) || board;
-      emit(t1, 'pointerdown', 'mousedown', a.x, a.y, 1);
+      emit(t1, 'pointerdown', 'mousedown', a.x, a.y, 1, touch);
       await sleep(rand(40, 85));
-      await moveArc(a, b, 1);
+      await moveArc(a, b, 1, touch);
       await sleep(rand(20, 50));
       const t2 = document.elementFromPoint(b.x, b.y) || board;
-      emit(t2, 'pointerup', 'mouseup', b.x, b.y, 0);
+      emit(t2, 'pointerup', 'mouseup', b.x, b.y, 0, touch);
     }
   }
 
