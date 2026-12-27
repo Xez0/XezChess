@@ -13,8 +13,8 @@
     balanced: { depth: 22, movetime: 1000 },
     deep: { depth: 26, movetime: 2500 }
   };
-  const HASH_MB = 64;
-  const PONDER_MS = 1200;
+  const HASH_MB = (typeof navigator !== 'undefined' && navigator.deviceMemory >= 4) ? 96 : 64;
+  const PONDER_MS = 1400;
   const WATCHDOG_SLACK_MS = 8000; // on top of movetime
   const ENGINE_JITTER_MS = 200; // ±200ms variance on movetime to avoid fixed-timing fingerprints
   const SVG = 'http://www.w3.org/2000/svg';
@@ -34,6 +34,7 @@
     bp: 'p', bn: 'n', bb: 'b', br: 'r', bq: 'q', bk: 'k'
   };
   const ECO = globalThis.XEZ_ECO || {};
+  const BOOK = globalThis.XEZ_BOOK || {};
   const DEFAULTS = globalThis.XEZ_DEFAULTS;
   const DELAYS = { fast: [300, 900], natural: [800, 2600] };
 
@@ -61,6 +62,9 @@
   let activeElo = 'max';
   let found = new Map(); // multipv index -> line
   let watchdog = null;
+  const tbCache = new Map();
+  let tbBusy = false;
+  let tbCooldownUntil = 0;
 
   const findBoard = () => document.querySelector('wc-chess-board') || document.querySelector('#board');
   const sideToMove = (fen) => ((fen || '').split(' ')[1] === 'b' ? 'b' : 'w');
@@ -214,6 +218,10 @@
         });
       }
       if (dp && busy && !lines.length) setStatus(isEn() ? `Analyzing… depth ${dp[1]}` : `Menganalisis… kedalaman ${dp[1]}`);
+      const bestLine = found.get(1);
+      if (busy && !pondering && dp && Number(dp[1]) >= 12 && bestLine?.type === 'mate' && Math.abs(bestLine.value) <= 2) {
+        worker.postMessage('stop');
+      }
     } else if (line.startsWith('bestmove')) {
       clearTimeout(watchdog);
       const wasPonder = pondering;
@@ -270,12 +278,71 @@
       worker.postMessage('ucinewgame');
     }
     const { depth, movetime } = MODES[settings.mode] || MODES.balanced;
+    const placement = (fen || '').split(' ')[0];
+    const nonPawns = (placement.match(/[nbrqNBRQ]/g) || []).length;
+    const fullMove = Number((fen || '').split(' ')[5]) || 1;
+    const posScale = (fullMove >= 8 && fullMove <= 35 && nonPawns >= 4) ? 1.25 : (nonPawns <= 2 ? 0.75 : 1);
     const jitter = Math.round((Math.random() * 2 - 1) * ENGINE_JITTER_MS);
-    const effectiveTime = Math.max(100, movetime + jitter);
+    const effectiveTime = Math.max(100, Math.round(movetime * posScale) + jitter);
     clearTimeout(watchdog);
     watchdog = setTimeout(() => busy && restartEngine(), effectiveTime + WATCHDOG_SLACK_MS);
     worker.postMessage(`position fen ${fen}`);
     worker.postMessage(`go depth ${depth} movetime ${effectiveTime}`);
+    probeTablebase(fen);
+  }
+
+  const countPieces = (fen) => ((fen || '').split(' ')[0].match(/[pnbrqkPNBRQK]/g) || []).length;
+
+  function applyTablebaseLines(fen, tbMoves) {
+    if (!tbMoves?.length || lastFen !== fen) return;
+    lines = tbMoves.slice(0, 4).map((m) => {
+      const oppWin = m.category === 'win';
+      const oppLoss = m.category === 'loss';
+      const dtz = Math.max(1, Math.ceil((Math.abs(m.dtz || 1) + 1) / 2));
+      return oppLoss
+        ? { type: 'mate', value: dtz, uci: m.uci, reply: '', tb: true }
+        : oppWin
+          ? { type: 'mate', value: -dtz, uci: m.uci, reply: '', tb: true }
+          : { type: 'cp', value: 0, uci: m.uci, reply: '', tb: true };
+    });
+    setStatus('');
+    draw();
+    scheduleAutoMove();
+    publishLive();
+  }
+
+  async function probeTablebase(fen) {
+    if (!settings.tablebase || typeof fetch !== 'function' || countPieces(fen) > 7 || Date.now() < tbCooldownUntil) return;
+    if (tbCache.has(fen)) return applyTablebaseLines(fen, tbCache.get(fen));
+    if (tbBusy) return;
+    tbBusy = true;
+    try {
+      const res = await fetch(`https://tablebase.lichess.ovh/standard?fen=${encodeURIComponent(fen)}`, {
+        signal: AbortSignal.timeout(2500)
+      });
+      if (res.status === 429) { tbCooldownUntil = Date.now() + 60000; return; }
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data?.moves) && data.moves.length) {
+        tbCache.set(fen, data.moves);
+        applyTablebaseLines(fen, data.moves);
+      }
+    } catch { /* offline or timeout: fall back to Stockfish */ } finally {
+      tbBusy = false;
+    }
+  }
+
+  function pickBookMove(fen) {
+    if (!settings.openingBook || !fen) return null;
+    const entries = BOOK[fen.split(' ')[0]];
+    if (!entries?.length) return null;
+    const total = entries.reduce((s, [, w]) => s + w, 0);
+    let r = Math.random() * total;
+    for (const [uci, w] of entries) {
+      r -= w;
+      if (r <= 0) return uci;
+    }
+    return entries[0][0];
   }
 
   // Warm the transposition table on the predicted reply while opponent thinks.
@@ -289,7 +356,7 @@
     clearTimeout(watchdog);
     watchdog = setTimeout(() => busy && restartEngine(), PONDER_MS + WATCHDOG_SLACK_MS);
     worker.postMessage(`position fen ${lastFen} moves ${reply}`);
-    worker.postMessage(`go depth 18 movetime ${PONDER_MS}`);
+    worker.postMessage(`go depth 20 movetime ${PONDER_MS}`);
   }
 
   // Score (side to move) -> win chance (Lichess curve; only mate hits 0/100% so arrows stay distinct).
@@ -817,7 +884,8 @@
     if (!settings.enabled || !settings.autoMove || !lines.length || isAnalysisPage()) return;
     const board = findBoard();
     if (!board || !lastFen || lastMovedFen === lastFen || !isMyTurn(board, lastFen)) return;
-    const uci = lines[0]?.uci;
+    const bookUci = pickBookMove(lastFen);
+    const uci = (bookUci && lines.some((l) => l.uci === bookUci)) ? bookUci : lines[0]?.uci;
     if (!uci || uci.length < 4) return;
     const [lo, hi] = DELAYS[settings.autoDelay] || DELAYS.natural;
     const fullMove = Number((lastFen || '').split(' ')[5]) || 1;

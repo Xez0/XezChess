@@ -10,6 +10,8 @@ globalThis.XEZ_DEFAULTS = {
   showEval: true,
   showPercent: true,
   knightL: true,
+  openingBook: true,
+  tablebase: true,
   arrowStyle: '1', // '1'..'10'
   maxHints: 5,
   mode: 'balanced',

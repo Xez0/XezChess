@@ -2,7 +2,7 @@
   'use strict';
 
   const DEFAULTS = globalThis.XEZ_DEFAULTS;
-  const SWITCHES = ['enabled', 'autoMove', 'ponder', 'blunderAlert', 'brilliant', 'showThreat', 'highlightSq', 'showEval', 'showPercent', 'knightL'];
+  const SWITCHES = ['enabled', 'autoMove', 'ponder', 'blunderAlert', 'brilliant', 'showThreat', 'highlightSq', 'showEval', 'showPercent', 'knightL', 'openingBook', 'tablebase'];
   const I18N = {
     id: {
       hintsTitle: 'Saran langkah', hintsSub: 'Panah & eval di chess.com',
@@ -15,6 +15,7 @@
       optBrilliant: 'Prioritas langkah brilliant (!!)', optThreat: 'Balasan terbaik lawan',
       optHighlight: 'Highlight kotak terbaik', optEval: 'HUD evaluasi',
       optPercent: 'Persentase menang', optKnightL: 'Panah kuda L',
+      optBook: 'Variasi opening book', optTablebase: 'Endgame Syzygy (≤7 bidak)',
       keyHints: 'panah', keyAuto: 'auto',
       statusOff: 'Mati', statusAuto: 'Auto', statusOn: 'Aktif',
       hintsAuto: 'Auto 1–4', hintsMax: (n) => `Maks ${n} panah`,
@@ -39,6 +40,7 @@
       optBrilliant: 'Prioritize brilliant moves (!!)', optThreat: 'Opponent best reply',
       optHighlight: 'Highlight best square', optEval: 'Evaluation HUD',
       optPercent: 'Win percentage', optKnightL: 'Knight L-arrow',
+      optBook: 'Opening book variety', optTablebase: 'Syzygy endgame (≤7 pieces)',
       keyHints: 'hints', keyAuto: 'auto',
       statusOff: 'Off', statusAuto: 'Auto', statusOn: 'On',
       hintsAuto: 'Auto 1–4', hintsMax: (n) => `Max ${n} arrows`,
