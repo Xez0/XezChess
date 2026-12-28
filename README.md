@@ -1,41 +1,70 @@
 # XezChess
 
-Extension Chrome (MV3) untuk chess.com: membaca posisi papan, menjalankan Stockfish 19 WASM secara lokal, menggambar 10 gaya panah taktis (1–4 panah), mendeteksi 3.863 pembukaan ECO, motif taktik (Fork/Pin/Skewer/Brilliant), akurasi live, dan auto-move human-like (mouse & sentuhan). Mendukung bahasa Indonesia dan Inggris.
+[English](README.en.md) · **Bahasa Indonesia**
 
-Mesin di `engine/` adalah Stockfish 19 NNUE lite single-thread (`nmrugg/stockfish.js`), lisensi GPLv3 (`engine/Copying.txt`), terpisah dari lisensi MIT extension.
+Ekstensi Chrome (Manifest V3) untuk `chess.com` yang menghadirkan asisten analisis catur lokal berbasis **Stockfish 19 NNUE (WebAssembly)** langsung di peramban—lengkap dengan 10 gaya panah taktis, deteksi 3.863 pembukaan ECO, pengenalan motif taktik, akurasi permainan langsung, dan auto-move bergaya manusia untuk desktop maupun perangkat sentuh.
 
-## Pasang
+---
 
-1. Buka `chrome://extensions`, nyalakan *Developer mode*.
-2. *Load unpacked*, pilih folder ini.
-3. Buka chess.com. Klik ikon XezChess untuk pengaturan, tekan **Alt+X** untuk nyala/mati panah, atau **Alt+A** untuk nyala/mati auto-move.
+## Fitur Utama
 
-## Struktur
+- **Mesin Lokal 100% Offline** — Menjalankan Stockfish 19 WASM di dalam Blob Web Worker terisolasi tanpa mengirim data ke server luar.
+- **10 Gaya Panah & Jumlah Adaptif** — Pilih 10 desain panah (Klasik Tajam, Ramping, Neon Glow, Kapsul, Putus-putus, Hollow, Gradasi, Chevron, Laser Target, Tapered) dengan jumlah otomatis `1–4` atau batas manual `1–4`.
+- **Panah Ancaman Lawan** — Menampilkan balasan terbaik lawan dengan gaya *ghost/putus-putus* merah agar langsung terbedakan dari panah saran utama.
+- **3.863 Pembukaan ECO + Opening Book** — Mengenali ribuan variasi pembukaan resmi secara offline serta opsi variasi *weighted opening book* (561 posisi awal).
+- **Detektor Taktik & Akurasi Langsung** — Mendeteksi motif **Garpu (Fork)**, **Paku (Pin)**, **Tusuk Sate (Skewer)**, langkah pengorbanan **Brilliant (`!!`)**, peringatan **Blunder/Kesalahan**, serta estimasi **Akurasi (%)** dan peluang Menang/Seri/Kalah (WDL) di kartu live popup.
+- **Auto-Move Human-Like (PC & Mobile)** — Otomatis mendeteksi input **mouse** (laptop/PC) atau **sentuhan** (HP/tablet), memvariasikan gaya klik-dan-tarik berlintasan lengkung Bezier, menyesuaikan kecepatan berdasarkan sisa jam papan, dan menangani promosi pion secara natural.
+- **Kontrol Kekuatan & Tempo** — Pilihan kekuatan **Elo** (`1500`, `2000`, `2500`, `Max`), mode analisis (**Cepat** Depth 14, **Seimbang** Depth 22, **Dalam** Depth 26), *Pre-analisis (Ponder)*, serta dukungan **2 bahasa (Indonesia / English)**.
 
-| File | Fungsi |
+---
+
+## Cara Pemasangan
+
+1. Unduh atau clone repositori ini:
+   ```bash
+   git clone https://github.com/Xez0/XezChess.git
+   ```
+2. Buka `chrome://extensions` di browser berbasis Chromium, lalu aktifkan **Developer mode**.
+3. Klik **Load unpacked** dan pilih folder `XezChess`.
+4. Buka `chess.com` dan mulai permainan atau papan analisis.
+
+---
+
+## Pintasan Keyboard
+
+| Pintasan | Fungsi |
 |---|---|
-| `manifest.json` | Konfigurasi MV3, izin `storage`, dan `web_accessible_resources` |
-| `defaults.js` | Pengaturan default & deteksi bahasa awal (`id`/`en`) |
-| `eco.js` | Database offline 3.863 pembukaan ECO + 561 posisi opening book berbobot |
-| `page.js` | Skrip MAIN world: sinkronisasi FEN/warna & simulasi input mouse/touch |
-| `content.js` | Analisis Stockfish di Blob Worker, deteksi taktik/blunder, dan render panah |
-| `content.css` | Gaya overlay papan (`xc-*`) dan restyle eval bar chess.com |
-| `popup/` | Panel pengaturan UI gelap + live eval, akurasi, dan WDL |
-| `_locales/` | Terjemahan deskripsi ekstensi (`id` & `en`) |
-| `icons/` | Ikon Columbina (`16`/`48`/`128` px) |
-| `engine/` | `stockfish.js` + `stockfish.wasm` (100% lokal tanpa kode remote) |
+| `Alt + X` | Aktif / nonaktifkan saran panah |
+| `Alt + A` | Aktif / nonaktifkan Auto jalan |
 
-Tidak ada service worker yang berjalan di latar belakang. Content script hanya aktif di `https://www.chess.com/*`.
+---
 
-## Mode Analisis
+## Arsitektur Berkas
 
-`fast` (Depth 14, ~350 ms), `balanced` (Depth 22, ~1000 ms), `deep` (Depth 26, ~2500 ms), dengan adaptasi waktu otomatis untuk sisa jam papan, `SETTLE_MS` (300 ms), dan `PONDER_MS` (1400 ms).
+| Berkas / Folder | Peran |
+|---|---|
+| `manifest.json` | Konfigurasi Manifest V3, izin `storage`, dan `web_accessible_resources` |
+| `defaults.js` | Nilai awal pengaturan dan deteksi bahasa browser (`id` / `en`) |
+| `eco.js` | Basis data offline 3.863 pembukaan ECO dan 561 posisi *opening book* |
+| `page.js` | Skrip *MAIN world* untuk sinkronisasi FEN/warna dan simulasi input mouse/touch |
+| `content.js` | Orkestrasi Stockfish WASM, analisis adaptif, detektor taktik/blunder, dan render SVG |
+| `content.css` | Gaya overlay papan dan penyesuaian tema gelap eval bar `chess.com` |
+| `popup/` | Antarmuka popup gelap, preview SVG gaya panah, kartu evaluasi live, dan pemilih bahasa |
+| `_locales/` | Terjemahan metadata ekstensi (`id` dan `en`) |
+| `icons/` | Aset ikon ekstensi (`16`, `48`, `128` px) |
+| `engine/` | Biner lokal `stockfish.js` dan `stockfish.wasm` |
+| `test.js` | Pengujian unit lokal (`node test.js`) |
 
-## Batasan
+Ekstensi ini tidak menggunakan *background service worker* yang berjalan terus-menerus dan hanya aktif pada domain `https://www.chess.com/*`.
 
-- Cadangan DOM kehilangan hak rokade dan en passant jika `board.game` tidak tersedia.
-- Hanya Stockfish single-thread (multi-thread butuh SharedArrayBuffer).
+---
 
-## Fair play
+## Catatan Teknis & Lisensi
 
-Pakai untuk analisis, latihan, dan lawan komputer. Bantuan mesin di game live atau rated melanggar aturan fair play chess.com dan bisa membuat akun diblokir. Risiko ada di pengguna.
+- **Batasan cadangan DOM:** Jika objek internal papan tidak tersedia, pembacaan FEN dari DOM tetap berjalan tanpa hak rokade dan *en passant*.
+- **Single-thread WASM:** Menggunakan Stockfish WASM single-thread agar stabil di semua lingkungan MV3 tanpa memerlukan header `Cross-Origin-Embedder-Policy` pada situs target.
+- **Lisensi:** Kode ekstensi XezChess berlisensi [MIT](LICENSE). Mesin Stockfish di folder `engine/` berlisensi GPLv3 ([engine/Copying.txt](engine/Copying.txt)).
+
+## Fair Play
+
+Gunakan XezChess untuk pembelajaran, analisis pasca-permainan, atau bermain melawan komputer/bot. Menggunakan bantuan mesin pada pertandingan *live* atau *rated* melanggar ketentuan *Fair Play* `chess.com` dan berisiko pemblokiran akun. Segala risiko penggunaan ditanggung oleh pengguna.
