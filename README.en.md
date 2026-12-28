@@ -80,11 +80,13 @@ Automatically detects **mouse** (PC/laptop) vs **touch** (phone/tablet) input, m
 | **Quetta Browser** ⭐ | Active (Web Store / Edge) | [Google Play](https://play.google.com/store/apps/details?id=net.quetta.browser) · [Website](https://www.quetta.com/) |
 | **Ultimatum Browser** ⭐ | Open-source (WebExtensions) | [GitHub](https://github.com/gonzazoid/Ultimatum) |
 | **Kiwi Browser** | Legacy / Archived (`.zip`) | [GitHub](https://github.com/kiwibrowser/src.next) · [Google Play](https://play.google.com/store/apps/details?id=com.kiwibrowser.browser) |
-| **Edge Canary** | Experimental (`edge://flags`) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary) |
+| **Microsoft Edge** | Official (curated extension catalog) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx) |
+| **Edge Canary** | Experimental (`edge://flags` / `.crx`) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary) |
 | **Yandex Browser** | Limited (build-dependent) | [Google Play](https://play.google.com/store/apps/details?id=com.yandex.browser) · [GitHub](https://github.com/yandex/browser-extensions) |
 | **Orion Browser** | Kagi Mobile (Chrome/Firefox) | [Google Play](https://play.google.com/store/apps/details?id=com.kagi.orion) |
 | **Flow Browser** | Limited | [Google Play](https://play.google.com/store/apps/details?id=com.multibox.flow) |
-| **Mask Browser** | APK Archive only | — |
+
+> *Note on **Firefox for Android**:* Firefox uses the Gecko engine with `.xpi` add-ons (addons.mozilla.org) and cannot directly load Chrome MV3 `.zip` packages via *Load unpacked* like the Chromium browsers above.
 
 2. Download **`XezChess-v1.0.0.zip`** from the [Releases](https://github.com/Xez0/XezChess/releases/latest) page *(saved in your `Downloads` folder)*.
 3. Open the browser menu (⋮) → **Extensions**.
