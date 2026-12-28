@@ -375,15 +375,14 @@
     const grid = parseBoard(fen);
     return uciList.map((m) => {
       const text = `${m.slice(0, 2)}→${m.slice(2, 4)}`;
-      if (!grid) return { p: 'p', m: text };
+      if (!grid) return { p: 'P', m: text };
       const fc = m.charCodeAt(0) - 97, fr = 8 - Number(m[1]);
       const tc = m.charCodeAt(2) - 97, tr = 8 - Number(m[3]);
       const ch = grid[fr]?.[fc];
-      if (!ch) return { p: 'p', m: text };
-      const p = ch.toLowerCase();
+      if (!ch) return { p: 'P', m: text };
       grid[tr][tc] = m[4] ? (ch === ch.toUpperCase() ? m[4].toUpperCase() : m[4].toLowerCase()) : ch;
       grid[fr][fc] = '';
-      return { p, m: text };
+      return { p: ch, m: text };
     });
   }
 

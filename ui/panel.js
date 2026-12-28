@@ -107,13 +107,19 @@
 
   const save = (patch) => chrome.storage.local.set(patch); // onChanged re-renders
 
-  const PIECE_SVG = {
-    k: '<svg viewBox="0 0 24 24"><path d="M12 3v3M10 4.5h4M7.5 10.5c0-2.1 2-3.5 4.5-3.5s4.5 1.4 4.5 3.5c0 1.6-.9 3.2-1.5 5H9c-.6-1.8-1.5-3.4-1.5-5ZM7 17.5h10l.8 3H6.2l.8-3Z"/></svg>',
-    q: '<svg viewBox="0 0 24 24"><path d="M4 8l4 4 4-6 4 6 4-4-2 9H6L4 8Zm2 11h12v2H6v-2Z"/></svg>',
-    r: '<svg viewBox="0 0 24 24"><path d="M6 4h3v2h2V4h2v2h2V4h3v5l-2 2v6l2 2v2H6v-2l2-2v-6L6 9V4Z"/></svg>',
-    b: '<svg viewBox="0 0 24 24"><path d="M12 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm-4 9c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 1.8-.9 3.3-1.5 4.5h-5C8.9 15.3 8 13.8 8 12Zm-1 6.5h10l.8 2.5H6.2l.8-2.5Z"/></svg>',
-    n: '<svg viewBox="0 0 24 24"><path d="M8 20h9l-1-3c-1-3 1-5 1-8 0-3-2-5-5-5l-1 2-4 3 1 2 3-1c-.5 2-2.5 3.5-3 7l1 3Z"/></svg>',
-    p: '<svg viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm-3 7h6l2 6H7l2-6Zm-2 7h10v2H7v-2Z"/></svg>'
+  const PIECE_PATHS = {
+    k: 'M12 2.5v3M10.2 4h3.6M8.5 8.5c-2 0-3.5 1.4-3.5 3.3 0 1.9 1.4 3.4 2.8 4.7H16.2c1.4-1.3 2.8-2.8 2.8-4.7 0-1.9-1.5-3.3-3.5-3.3-1.2 0-2.1.6-2.5 1.3-.4-.7-1.3-1.3-2.5-1.3h-2ZM7 18.5h10l.8 2.5H6.2L7 18.5Z',
+    q: 'M4.5 7.5a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm4.2-2a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm3.3-.8a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm3.3.8a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4Zm4.2 2a1.2 1.2 0 1 1 0-2.4 1.2 1.2 0 0 1 0 2.4ZM5 8.5l2.5 8h9l2.5-8-3.8 3.2L12 6.8l-3.2 4.9L5 8.5ZM6.5 18.5h11l.7 2.5H5.8l.7-2.5Z',
+    r: 'M6 4h2.8v2.2h1.9V4h2.6v2.2h1.9V4H18v4.2l-1.8 1.5v6.8l1.6 1.8v2.2H6.2v-2.2l1.6-1.8V9.7L6 8.2V4Z',
+    b: 'M12 2.8a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3Zm-3.8 9.7c0-3 1.7-5.5 3.8-6.3 2.1.8 3.8 3.3 3.8 6.3 0 1.8-.9 3.2-1.8 4.2h-4c-.9-1-1.8-2.4-1.8-4.2Zm2.3-2 3 3M7 18.5h10l.8 2.5H6.2l.8-2.5Z',
+    n: 'M7 20.5h10.5l-.8-2.8c-1.4-2.8.8-5.4 1-8.2.2-2.6-1.8-5-4.8-5.5l-.7 1.8-4.7 3.3 1.1 2 3.1-1.1c-.4 1.7-2.6 2.8-3.5 5.4l1.2 2.3H7v2.8Z'
+  };
+  const pieceSvg = (code) => {
+    if (!code) return '';
+    const lo = code.toLowerCase();
+    if (!PIECE_PATHS[lo]) return '';
+    const cls = code === code.toUpperCase() ? 'fig-w' : 'fig-b';
+    return `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${PIECE_PATHS[lo]}"/></svg>`;
   };
 
   function sideSummary(live) {
@@ -146,7 +152,7 @@
     const isBril = !!live.brilliant;
     const isTactic = !isBril && !!(live.tactic && L.tactic[live.tactic]);
     pill.className = `live-move-pill${isBril ? ' bril' : isTactic ? ' tactic' : ''}`;
-    $('bestPieceIco').innerHTML = PIECE_SVG[live.bestPiece] || PIECE_SVG.p;
+    $('bestPieceIco').innerHTML = pieceSvg(live.bestPiece);
     const prefix = isBril ? '!! ' : isTactic ? `${L.tactic[live.tactic]} · ` : '';
     $('liveBestText').textContent = live.best ? `${prefix}${live.best}` : '';
     pill.hidden = !live.best;
@@ -163,7 +169,7 @@
 
     const items = Array.isArray(live.pvItems) ? live.pvItems : [];
     $('livePv').innerHTML = items
-      .map((it) => `<span class="pv-chip">${PIECE_SVG[it.p] || PIECE_SVG.p}<span>${it.m}</span></span>`)
+      .map((it) => `<span class="pv-chip">${pieceSvg(it.p)}<span>${it.m}</span></span>`)
       .join('');
     $('copyFen').hidden = !live.fen;
   }

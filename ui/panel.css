@@ -126,8 +126,10 @@ fieldset:disabled { opacity: 0.42; }
 }
 .live-move-pill.tactic { background: rgba(255, 107, 61, 0.14); border-color: rgba(255, 107, 61, 0.35); color: #ff9c7d; }
 .live-move-pill.bril { background: rgba(34, 211, 238, 0.14); border-color: rgba(34, 211, 238, 0.35); color: #22d3ee; }
-.move-ico svg { width: 13px; height: 13px; display: block; fill: currentColor; }
-.pv-chip svg { width: 11.5px; height: 11.5px; display: block; fill: currentColor; }
+.move-ico svg { width: 14px; height: 14px; display: block; }
+.pv-chip svg { width: 12.5px; height: 12.5px; display: block; }
+.fig-w { fill: currentColor; stroke: none; }
+.fig-b { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .wdl-wrap { display: flex; flex-direction: column; gap: 5px; }
 .wdl-bar { display: flex; height: 5px; border-radius: 999px; overflow: hidden; background: var(--well); gap: 1px; }
 .wdl-w { background: #34d399; }
