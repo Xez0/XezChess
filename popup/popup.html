@@ -119,15 +119,21 @@
         </div>
       </section>
 
-      <section class="panel list">
+      <section class="panel list" data-sort="1">
+        <div class="cat-head" data-i18n="catAnalysis">Analisis</div>
         <label class="row">
-          <span data-i18n="optPonder">Pre-analisis (Ponder)</span>
-          <input type="checkbox" role="switch" id="ponder">
+          <span data-i18n="optThreat">Balasan terbaik lawan</span>
+          <input type="checkbox" role="switch" id="showThreat">
           <span class="track"></span>
         </label>
         <label class="row">
           <span data-i18n="optBlunder">Peringatan blunder</span>
           <input type="checkbox" role="switch" id="blunderAlert">
+          <span class="track"></span>
+        </label>
+        <label class="row">
+          <span data-i18n="optPonder">Pre-analisis (Ponder)</span>
+          <input type="checkbox" role="switch" id="ponder">
           <span class="track"></span>
         </label>
         <label class="row">
@@ -142,25 +148,21 @@
         </label>
       </section>
 
-      <section class="panel list">
-        <label class="row">
-          <span data-i18n="optThreat">Balasan terbaik lawan</span>
-          <input type="checkbox" role="switch" id="showThreat">
-          <span class="track"></span>
-        </label>
+      <section class="panel list" data-sort="1">
+        <div class="cat-head" data-i18n="catDisplay">Tampilan</div>
         <label class="row">
           <span data-i18n="optHighlight">Highlight kotak terbaik</span>
           <input type="checkbox" role="switch" id="highlightSq">
           <span class="track"></span>
         </label>
         <label class="row">
-          <span data-i18n="optPercent">Persentase menang</span>
-          <input type="checkbox" role="switch" id="showPercent">
+          <span data-i18n="optKnightL">Panah kuda L</span>
+          <input type="checkbox" role="switch" id="knightL">
           <span class="track"></span>
         </label>
         <label class="row">
-          <span data-i18n="optKnightL">Panah kuda L</span>
-          <input type="checkbox" role="switch" id="knightL">
+          <span data-i18n="optPercent">Persentase menang</span>
+          <input type="checkbox" role="switch" id="showPercent">
           <span class="track"></span>
         </label>
       </section>

@@ -416,6 +416,7 @@
   const cls = (name) => `xc-${name}`;
 
   const isAnalysisPage = () => /\/(analysis|game-review)(\/|$)/.test(location.pathname);
+  const isBoardPage = () => /\/(game\/|play\/(computer|online|arena)|analysis|game-review|puzzles)/.test(location.pathname);
 
   function ensureOverlay() {
     const board = findBoard();
@@ -982,12 +983,14 @@
         lastPlayerBest = null;
         blunderText = '';
       }
-      if (!findBoard()) {
-        if (lastFen) {
+      if (!isBoardPage() || !findBoard()) {
+        if (lastFen || lines.length) {
           lastFen = null;
+          lines = [];
+          draw();
           try { chrome.storage?.local?.remove('xcLive'); } catch { /* orphaned */ }
         }
-        return setStatus(isEn() ? 'Board not found' : 'Papan belum ketemu');
+        return setStatus(isBoardPage() ? (isEn() ? 'Board not found' : 'Papan belum ketemu') : '');
       }
       window.postMessage(`${evtPrefix}-ping`, '*');
       const fen = normalizeFen(fenFromGame() || fenFromDom());

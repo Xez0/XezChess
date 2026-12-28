@@ -11,6 +11,7 @@
       eloTitle: 'Kekuatan Elo', modeTitle: 'Mode analisis',
       modeFast: 'Cepat', modeBalanced: 'Seimbang', modeDeep: 'Dalam',
       arrowTitle: 'Gaya panah', countTitle: 'Jumlah panah',
+      catAnalysis: 'Analisis', catDisplay: 'Tampilan',
       optPonder: 'Pre-analisis (Ponder)', optBlunder: 'Peringatan blunder',
       optBrilliant: 'Prioritas langkah brilliant (!!)', optThreat: 'Balasan terbaik lawan',
       optHighlight: 'Highlight kotak terbaik',
@@ -37,6 +38,7 @@
       eloTitle: 'Elo strength', modeTitle: 'Analysis mode',
       modeFast: 'Fast', modeBalanced: 'Balanced', modeDeep: 'Deep',
       arrowTitle: 'Arrow style', countTitle: 'Arrow count',
+      catAnalysis: 'Analysis', catDisplay: 'Display',
       optPonder: 'Pre-analysis (Ponder)', optBlunder: 'Blunder alert',
       optBrilliant: 'Prioritize brilliant moves (!!)', optThreat: 'Opponent best reply',
       optHighlight: 'Highlight best square',
@@ -68,6 +70,11 @@
     document.querySelectorAll('[data-i18n]').forEach((el) => {
       const k = el.dataset.i18n;
       if (typeof L[k] === 'string') el.textContent = L[k];
+    });
+    document.querySelectorAll('.list[data-sort]').forEach((list) => {
+      const rows = [...list.querySelectorAll('.row')];
+      rows.sort((a, b) => a.textContent.trim().localeCompare(b.textContent.trim()));
+      rows.forEach((r) => list.appendChild(r));
     });
     SWITCHES.forEach((k) => { $(k).checked = state[k]; });
     document.querySelectorAll('.seg button').forEach((b) => {
