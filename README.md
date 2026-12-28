@@ -53,13 +53,32 @@ Otomatis mendeteksi input **mouse** (laptop/PC) atau **sentuhan** (HP/tablet), m
 
 ## 🚀 Cara Pemasangan
 
-### Opsi 1 — Dari GitHub Releases *(Disarankan)*
-1. Unduh **`XezChess-v1.0.0.zip`** di halaman [Releases](https://github.com/Xez0/XezChess/releases/latest) lalu ekstrak ke sebuah folder.
-2. Buka `chrome://extensions` di peramban berbasis Chromium, lalu aktifkan **Developer mode**.
-3. Klik **Load unpacked** dan pilih folder hasil ekstrak.
-4. Buka `chess.com` dan mulai permainan, puzzle, atau papan analisis.
+### 💻 Laptop / PC (Chrome, Brave, Edge, Opera)
+1. Unduh **`XezChess-v1.0.0.zip`** di halaman [Releases](https://github.com/Xez0/XezChess/releases/latest), lalu **ekstrak** ke folder permanen (misal `Documents/XezChess`). *(Jangan hapus folder ini setelah dipasang).*
+2. Buka halaman ekstensi di browser:
+   - **Chrome:** `chrome://extensions`
+   - **Brave:** `brave://extensions`
+   - **Edge:** `edge://extensions`
+3. Aktifkan sakelar **Developer mode** (Mode pengembang) di pojok kanan atas.
+4. Klik tombol **Load unpacked** (Muat yang belum dikemas), lalu pilih folder `XezChess` hasil ekstrak *(pastikan di dalamnya langsung terlihat file `manifest.json`)*.
+5. Klik ikon **Puzzle (🧩)** di kanan atas browser → **Pin** **XezChess** agar mudah dibuka.
+6. Buka `https://www.chess.com`, masuk ke permainan / bot / analisis, dan selesai!
 
-### Opsi 2 — Clone Repositori
+> [!NOTE]
+> Jika ada pembaruan versi, cukup timpa folder hasil ekstrak lalu klik tombol **Reload (↻)** di kartu XezChess pada `chrome://extensions` dan **F5** halaman `chess.com`.
+
+### 📱 HP / Mobile (Android)
+> [!IMPORTANT]
+> Chrome bawaan Android dan browser iPhone/iOS **tidak mendukung** ekstensi Chrome MV3. Di Android, gunakan browser berbasis Chromium yang mendukung ekstensi desktop seperti **Kiwi Browser**, **Mises Browser**, atau **Lemur Browser**.
+
+1. Pasang **Kiwi Browser** / **Mises Browser** / **Lemur Browser** di HP Android.
+2. Unduh **`XezChess-v1.0.0.zip`** dari halaman [Releases](https://github.com/Xez0/XezChess/releases/latest) *(simpan di folder `Download`)*.
+3. Buka menu browser (⋮) → pilih **Extensions** (Ekstensi).
+4. Aktifkan **Developer mode** di bagian atas halaman Ekstensi.
+5. Pilih **+(from .zip/.crx/.user.js)** lalu pilih langsung file **`XezChess-v1.0.0.zip`** *(atau ekstrak dulu lalu pilih folder lewat **Load** jika browser memintanya)*.
+6. Buka `https://www.chess.com` di browser tersebut — XezChess otomatis aktif dan menyesuaikan input **sentuhan (touch)** secara otomatis. Untuk membuka panel pengaturannya, ketuk menu (⋮) → gulir ke bawah → ketuk **XezChess**.
+
+### 🛠️ Untuk Developer (Git Clone)
 ```bash
 git clone https://github.com/Xez0/XezChess.git
 ```

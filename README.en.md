@@ -53,13 +53,32 @@ Automatically detects **mouse** (PC/laptop) vs **touch** (phone/tablet) input, m
 
 ## 🚀 Installation
 
-### Option 1 — From GitHub Releases *(Recommended)*
-1. Download **`XezChess-v1.0.0.zip`** from the [Releases](https://github.com/Xez0/XezChess/releases/latest) page and extract it.
-2. Open `chrome://extensions` in your Chromium-based browser and enable **Developer mode**.
-3. Click **Load unpacked** and select the extracted folder.
-4. Open `chess.com` and enter a match, puzzle, or analysis board.
+### 💻 Desktop / Laptop (Chrome, Brave, Edge, Opera)
+1. Download **`XezChess-v1.0.0.zip`** from the [Releases](https://github.com/Xez0/XezChess/releases/latest) page and **extract** it into a permanent folder (e.g., `Documents/XezChess`). *(Do not delete this folder after installing).*
+2. Open your browser's extensions page:
+   - **Chrome:** `chrome://extensions`
+   - **Brave:** `brave://extensions`
+   - **Edge:** `edge://extensions`
+3. Turn on **Developer mode** in the top-right corner.
+4. Click **Load unpacked** and select the extracted `XezChess` folder *(the folder that directly contains `manifest.json`)*.
+5. Click the **Extensions (🧩)** icon in the toolbar and **Pin** **XezChess** for quick access.
+6. Open `https://www.chess.com` and enter a match, bot game, or analysis board.
 
-### Option 2 — Clone Repository
+> [!NOTE]
+> When updating to a newer version, replace the extracted files, click **Reload (↻)** on the XezChess card in `chrome://extensions`, and refresh (`F5`) `chess.com`.
+
+### 📱 Mobile (Android)
+> [!IMPORTANT]
+> Stock Chrome on Android and iOS browsers **do not support** Chrome MV3 extensions. On Android, use a Chromium browser with extension support such as **Kiwi Browser**, **Mises Browser**, or **Lemur Browser**.
+
+1. Install **Kiwi Browser**, **Mises Browser**, or **Lemur Browser** on your Android phone.
+2. Download **`XezChess-v1.0.0.zip`** from the [Releases](https://github.com/Xez0/XezChess/releases/latest) page *(saved in your `Downloads` folder)*.
+3. Open the browser menu (⋮) → **Extensions**.
+4. Enable **Developer mode** at the top of the Extensions page.
+5. Tap **+(from .zip/.crx/.user.js)** and select **`XezChess-v1.0.0.zip`** directly *(or extract first and use **Load** if required by your browser)*.
+6. Open `https://www.chess.com` in that browser — XezChess automatically switches to **touch input** mode. To open the settings panel, tap the browser menu (⋮), scroll down, and tap **XezChess**.
+
+### 🛠️ For Developers (Git Clone)
 ```bash
 git clone https://github.com/Xez0/XezChess.git
 ```
