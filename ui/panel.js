@@ -138,9 +138,8 @@
     const p = live.pct ?? 50;
     $('evalBadge').className = `king-badge ${p >= 56 ? 'w' : p <= 44 ? 'b' : ''}`;
     $('liveScore').textContent = live.eval;
-    $('liveSideText').textContent = sideSummary(live);
     const accText = live.accuracy != null ? `${L.accuracy} ${live.accuracy}%` : '';
-    $('liveSub').textContent = [live.opening, accText].filter(Boolean).join(' · ');
+    $('liveSub').textContent = [sideSummary(live), live.opening, accText].filter(Boolean).join(' · ');
 
     const pill = $('liveMovePill');
     const isBril = !!live.brilliant;
