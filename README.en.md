@@ -31,13 +31,13 @@ Runs **Stockfish 19 NNUE (WebAssembly)** inside an isolated Blob Web Worker with
 Choose from **10 tactical arrow designs** (Classic, Slim, Neon, Pill, Dashed, Hollow, Faded Tail, Chevron, Laser Target, Tapered), dynamic `1–4` arrows, and a **custom color palette**.
 
 ### 🎯 Threat & Tactical Motifs
-Displays the **opponent's best threat** in a distinct crimson ghost/dashed style, and detects **Forks**, **Pins**, **Skewers**, **Brilliant (`!!`)** sacrifices, and **Blunder / Mistake** alerts.
+Displays the **opponent's best threat** in a distinct crimson ghost/dashed style, and detects **Forks**, **Pins**, **Skewers**, **Free pieces**, **Brilliant (`!!`)** sacrifices, and **Blunder / Mistake** alerts.
 
 </td>
 <td width="50%" valign="top">
 
-### 📖 3,863 ECO Openings + Book
-Built-in offline opening database (`lichess-org/chess-openings`) paired with a **561-position weighted opening book** for varied, sound early-game play.
+### 📖 3,863 ECO Openings + 1,735 Book
+Built-in offline opening database (`lichess-org/chess-openings`) paired with a **1,735-position weighted opening book (up to 12 plies)** and persistent opening tracking throughout the game.
 
 ### 📊 Live Eval, PV & Copy FEN
 Live popup card displays position evaluation, **Win / Draw / Loss (WDL)** bars, real-time **Accuracy (%)**, a **4-move continuation (PV)**, and one-click **Copy FEN**.
@@ -122,7 +122,7 @@ Then load the `XezChess` folder via **Load unpacked** in `chrome://extensions`.
 | :--- | :--- |
 | `manifest.json` | Manifest V3 config, `storage` permission, and `web_accessible_resources` |
 | `src/config.js` | Default settings and browser language detection (`id` / `en`) |
-| `src/openings.js` | Offline database of 3,863 ECO openings and 561 weighted book positions |
+| `src/openings.js` | Offline database of 3,863 ECO openings and 1,735 weighted book positions (12 plies) |
 | `src/bridge.js` | MAIN-world script for FEN/color sync and human-like mouse/touch simulation |
 | `src/advisor.js` | Stockfish WASM orchestration, adaptive search, tactic/blunder detection, & SVG rendering |
 | `src/overlay.css` | Board overlay styles and dark-theme eval bar restyling |

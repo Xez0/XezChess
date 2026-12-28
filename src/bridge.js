@@ -11,6 +11,8 @@
   const getBoard = () => document.querySelector('wc-chess-board') || document.querySelector('#board');
   const rand = (lo, hi) => lo + Math.random() * (hi - lo);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const sessionClickBias = rand(0.28, 0.62); // consistent human habit per session
+  let lastCursor = null;
   let moving = false;
 
   function isBoardOpen(board) {
@@ -88,14 +90,17 @@
       const u = i / steps;
       const t = u * u * (3 - 2 * u); // smooth ease-in-out
       const omt = 1 - t;
-      let x = omt * omt * a.x + 2 * omt * t * ctrl.x + t * t * b.x + (i < steps ? rand(-1.4, 1.4) : 0);
-      let y = omt * omt * a.y + 2 * omt * t * ctrl.y + t * t * b.y + (i < steps ? rand(-1.4, 1.4) : 0);
+      const jit = i < steps ? (0.6 + Math.sin(u * Math.PI) * 0.9) : 0;
+      let x = omt * omt * a.x + 2 * omt * t * ctrl.x + t * t * b.x + rand(-jit, jit);
+      let y = omt * omt * a.y + 2 * omt * t * ctrl.y + t * t * b.y + rand(-jit, jit);
       if (overshoot && i === steps - 1) {
         x += (dx / dist) * overshoot;
         y += (dy / dist) * overshoot;
       }
       emit(document, 'pointermove', 'mousemove', x, y, buttons, touch);
-      await sleep(rand(stepDelay[0], stepDelay[1]));
+      // Fitts's Law pacing: slower near start & target, faster in mid-flight
+      const pace = 1.25 - 0.5 * Math.sin(u * Math.PI);
+      await sleep(rand(stepDelay[0], stepDelay[1]) * pace);
     }
   }
 
@@ -112,7 +117,11 @@
     const touch = isTouchDevice();
     const a = sqPoint(board, from);
     const b = sqPoint(board, to);
-    if (Math.random() < 0.45) {
+    if (!touch && lastCursor && Math.hypot(a.x - lastCursor.x, a.y - lastCursor.y) > 18) {
+      await moveArc(lastCursor, a, 0, false);
+      await sleep(rand(28, 72));
+    }
+    if (Math.random() < sessionClickBias) {
       await clickSq(board, a, touch);
       if (touch) {
         await sleep(rand(110, 220));
@@ -130,6 +139,13 @@
       await sleep(rand(20, 50));
       const t2 = document.elementFromPoint(b.x, b.y) || board;
       emit(t2, 'pointerup', 'mouseup', b.x, b.y, 0, touch);
+    }
+    lastCursor = b;
+    if (!touch && Math.random() < 0.08) {
+      const drift = { x: b.x + rand(-28, 28), y: b.y + rand(-28, 28) };
+      await sleep(rand(30, 70));
+      await moveArc(b, drift, 0, false);
+      lastCursor = drift;
     }
   }
 

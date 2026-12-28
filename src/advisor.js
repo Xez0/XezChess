@@ -58,6 +58,7 @@
   let lines = []; // [{ type: 'cp' | 'mate', value, uci, reply, wdl? }], best first
   let lastPlayerBest = null; // { fen, pct, uci } before user moved
   let gameScores = [];
+  let currentOpening = '';
   let blunderText = '';
   let status = '';
   let overlay = null;
@@ -287,6 +288,7 @@
     if (fen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')) {
       worker.postMessage('ucinewgame');
       gameScores = [];
+      currentOpening = '';
     }
     const { depth, movetime } = MODES[settings.mode] || MODES.balanced;
     const placement = (fen || '').split(' ')[0];
@@ -398,11 +400,12 @@
       wdl = [wp, dp, Math.max(0, 100 - wp - dp)];
     }
     const placement = lastFen.split(' ')[0];
+    if (ECO[placement]) currentOpening = ECO[placement];
     const pct = sign === 1 ? winPercent(l) : 100 - winPercent(l);
     const pvMoves = (l.pv || l.uci || '').split(' ').filter((m) => m.length >= 4).slice(0, 4);
     const pvItems = extractPvItems(lastFen, pvMoves.length ? pvMoves : [l.uci]);
     const best = pvItems[0]?.m || `${l.uci.slice(0, 2)}→${l.uci.slice(2, 4)}`;
-    const bestPiece = pvItems[0]?.p || 'p';
+    const bestPiece = pvItems[0]?.p || 'P';
     const accuracy = gameScores.length ? Math.round(gameScores.reduce((a, b) => a + b, 0) / gameScores.length) : null;
     const tactic = detectTactic(lastFen, l.uci);
     try {
@@ -419,7 +422,7 @@
           tactic,
           accuracy,
           wdl,
-          opening: ECO[placement] || ''
+          opening: currentOpening
         }
       });
     } catch { /* extension reloaded in another tab */ }
@@ -830,6 +833,11 @@
       }
     }
     if (attacked.length >= 2) return 'fork';
+    const captured = grid[tr][tc];
+    if (captured && (captured === captured.toUpperCase()) !== moverWhite) {
+      const capVal = PIECE_VAL[captured.toLowerCase()] || 1;
+      if (capVal >= 3 && !isSquareAttacked(grid, tr, tc, !moverWhite)) return 'hanging';
+    }
     return '';
   }
 
@@ -894,14 +902,28 @@
     }
   });
 
+  function pickHumanMove(candLines, fen) {
+    if (!candLines?.length) return null;
+    const best = candLines[0];
+    const bookUci = pickBookMove(fen);
+    if (bookUci) {
+      const hit = candLines.find((l) => l.uci === bookUci);
+      if (hit && best.type === 'cp' && hit.type === 'cp' && best.value - hit.value <= 35) return hit.uci;
+    }
+    if ((settings.elo || 'max') !== 'max' && candLines.length >= 2 && best.type === 'cp' && candLines[1].type === 'cp') {
+      const gap = best.value - candLines[1].value;
+      if (gap >= 0 && gap <= 15 && Math.random() < 0.2) return candLines[1].uci;
+    }
+    return best.uci;
+  }
+
   function scheduleAutoMove() {
     clearTimeout(autoTimer);
     autoTimer = null;
     if (!settings.enabled || !settings.autoMove || !lines.length || isAnalysisPage()) return;
     const board = findBoard();
     if (!board || !lastFen || lastMovedFen === lastFen || !isMyTurn(board, lastFen)) return;
-    const bookUci = pickBookMove(lastFen);
-    const uci = (bookUci && lines.some((l) => l.uci === bookUci)) ? bookUci : lines[0]?.uci;
+    const uci = pickHumanMove(lines, lastFen);
     if (!uci || uci.length < 4) return;
     const [lo, hi] = DELAYS[settings.autoDelay] || DELAYS.natural;
     const fullMove = Number((lastFen || '').split(' ')[5]) || 1;
@@ -911,10 +933,15 @@
       const grid = parseBoard(lastFen);
       const tc = uci.charCodeAt(2) - 97, tr = 8 - Number(uci[3]);
       const isCapture = !!(grid?.[tr]?.[tc]);
+      const gapCp = lines.length >= 2 && lines[0].type === 'cp' && lines[1].type === 'cp'
+        ? Math.abs(lines[0].value - lines[1].value)
+        : 999;
       if (fullMove <= 5) wait *= 0.55;
+      else if (lines.length === 1 || gapCp >= 280) wait *= 0.55;
       else if (isCapture) wait *= 0.65;
       else if (lines[0]?.type === 'mate' || fullMove > 32) wait *= 0.72;
       else {
+        if (fullMove >= 8 && fullMove <= 30 && gapCp <= 25) wait *= 1.25;
         const r = Math.random();
         if (r < 0.12) wait = 450 + Math.random() * 320;
         else if (r > 0.84) wait += 900 + Math.random() * 1400;
@@ -1081,6 +1108,7 @@
       lines = [];
       lastPlayerBest = null;
       gameScores = [];
+      currentOpening = '';
       blunderText = '';
       try { chrome.storage?.local?.remove('xcLive'); } catch { /* orphaned */ }
     }
@@ -1097,6 +1125,7 @@
       lastMovedFen = null;
       lastPlayerBest = null;
       gameScores = [];
+      currentOpening = '';
       blunderText = '';
     }
   }, true);

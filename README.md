@@ -31,13 +31,13 @@ Menjalankan **Stockfish 19 NNUE (WebAssembly)** di dalam Blob Web Worker terisol
 Pilih dari **10 desain panah taktis** (Klasik, Ramping, Neon, Kapsul, Putus-putus, Hollow, Gradasi, Chevron, Laser Target, Tapered), jumlah otomatis `1–4`, serta **palet warna bebas**.
 
 ### 🎯 Ancaman & Motif Taktik
-Menampilkan **panah ancaman lawan** (*ghost/dashed*), mendeteksi **Garpu (Fork)**, **Paku (Pin)**, **Tusuk Sate (Skewer)**, langkah **Brilliant (`!!`)**, serta peringatan **Blunder / Kesalahan**.
+Menampilkan **panah ancaman lawan** (*ghost/dashed*), mendeteksi **Garpu (Fork)**, **Paku (Pin)**, **Tusuk Sate (Skewer)**, **Perwira Gratis**, langkah **Brilliant (`!!`)**, serta peringatan **Blunder / Kesalahan**.
 
 </td>
 <td width="50%" valign="top">
 
-### 📖 3.863 Pembukaan ECO + Book
-Basis data pembukaan resmi offline (`lichess-org/chess-openings`) ditambah **561 posisi *weighted opening book*** agar variasi pembukaan tetap sehat dan tidak monoton.
+### 📖 3.863 Pembukaan ECO + 1.735 Book
+Basis data pembukaan resmi offline (`lichess-org/chess-openings`) ditambah **1.735 posisi *weighted opening book* hingga 12 ply** dengan persistensi nama pembukaan sepanjang permainan.
 
 ### 📊 Evaluasi, PV & Salin FEN
 Kartu evaluasi langsung menampilkan skor posisi, peluang **Menang / Seri / Kalah (WDL)**, estimasi **Akurasi (%)**, kelanjutan rencana **4 langkah (PV)**, dan tombol **Salin FEN** sekali klik.
@@ -122,7 +122,7 @@ Lalu muat folder `XezChess` melalui **Load unpacked** di `chrome://extensions`.
 | :--- | :--- |
 | `manifest.json` | Konfigurasi Manifest V3, izin `storage`, dan `web_accessible_resources` |
 | `src/config.js` | Pengaturan default & deteksi bahasa awal (`id` / `en`) |
-| `src/openings.js` | Basis data offline 3.863 pembukaan ECO & 561 posisi *opening book* |
+| `src/openings.js` | Basis data offline 3.863 pembukaan ECO & 1.735 posisi *opening book* (12 ply) |
 | `src/bridge.js` | Skrip *MAIN world* untuk sinkronisasi FEN/warna & simulasi input mouse/touch |
 | `src/advisor.js` | Orkestrasi Stockfish WASM, analisis adaptif, detektor taktik/blunder, & render SVG |
 | `src/overlay.css` | Gaya overlay papan dan penyesuaian tema gelap eval bar `chess.com` |
