@@ -113,10 +113,18 @@
     upEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: pt.x, clientY: pt.y, button: 0 }));
   }
 
-  async function humanPointerMove(board, from, to) {
+  async function humanPointerMove(board, detail) {
     const touch = isTouchDevice();
-    const a = sqPoint(board, from);
-    const b = sqPoint(board, to);
+    const a = sqPoint(board, detail.from);
+    const b = sqPoint(board, detail.to);
+    if (!touch && detail.hesitate && detail.hesitate !== detail.from) {
+      const h = sqPoint(board, detail.hesitate);
+      if (lastCursor && Math.hypot(h.x - lastCursor.x, h.y - lastCursor.y) > 18) {
+        await moveArc(lastCursor, h, 0, false);
+      }
+      await sleep(rand(110, 230));
+      lastCursor = h;
+    }
     if (!touch && lastCursor && Math.hypot(a.x - lastCursor.x, a.y - lastCursor.y) > 18) {
       await moveArc(lastCursor, a, 0, false);
       await sleep(rand(28, 72));
@@ -141,8 +149,13 @@
       emit(t2, 'pointerup', 'mouseup', b.x, b.y, 0, touch);
     }
     lastCursor = b;
-    if (!touch && Math.random() < 0.08) {
-      const drift = { x: b.x + rand(-28, 28), y: b.y + rand(-28, 28) };
+    if (!touch && !detail.promotion && Math.random() < 0.08) {
+      const r = board.getBoundingClientRect();
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+      const drift = {
+        x: clamp(b.x + rand(-28, 28), r.left + 10, r.right - 10),
+        y: clamp(b.y + rand(-28, 28), r.top + 10, r.bottom - 10)
+      };
       await sleep(rand(30, 70));
       await moveArc(b, drift, 0, false);
       lastCursor = drift;
@@ -169,7 +182,7 @@
       moving = true;
       const before = game.getFEN?.();
       try {
-        await humanPointerMove(board, detail.from, detail.to);
+        await humanPointerMove(board, detail);
         await sleep(detail.promotion ? rand(85, 160) : 55);
         if (detail.promotion && game.getFEN?.() === before) {
           await pickPromotion(board, detail.promotion, isTouchDevice());

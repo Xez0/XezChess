@@ -22,7 +22,7 @@ const sandbox = {
   clearTimeout: () => {}
 };
 
-const src = fs.readFileSync(path.join(__dirname, '../src/advisor.js'), 'utf8').replace(/\r?\n  initEngine\(\);/, '\n  return { winPercent, evalLabel, checkBlunder, isSacrifice, rankLines, hintCount, pickBookMove, pickHumanMove, detectTactic, setState: (f, ls, s) => { lastFen = f; lines = ls; if (s) Object.assign(settings, s); } };');
+const src = fs.readFileSync(path.join(__dirname, '../src/advisor.js'), 'utf8').replace(/\r?\n  initEngine\(\);/, '\n  return { winPercent, evalLabel, checkBlunder, isSacrifice, rankLines, hintCount, pickBookMove, pickHumanMove, detectTactic, extractPvItems, setState: (f, ls, s) => { lastFen = f; lines = ls; if (s) Object.assign(settings, s); } };');
 const T = vm.runInNewContext(src, sandbox);
 
 // 1. winPercent keeps non-mate moves distinct (<100%)
@@ -67,5 +67,12 @@ assert.strictEqual(T.detectTactic('r3k3/8/8/3N4/8/8/8/4K3 w - - 0 1', 'd5c7'), '
 assert.strictEqual(T.detectTactic('4k3/4r3/8/8/8/8/4R3/4K3 w - - 0 1', 'e2e4'), 'pin');
 assert.strictEqual(T.detectTactic('4k3/8/2n5/3p4/8/8/4R3/4K3 w - - 0 1', 'e2e4'), '');
 assert.strictEqual(T.detectTactic('4k3/8/8/8/4n3/8/4R3/4K3 w - - 0 1', 'e2e4'), 'hanging');
+assert.strictEqual(T.detectTactic('4r1k1/8/8/4Q3/8/8/4b3/4K3 w - - 0 1', 'e5e2'), ''); // X-ray defended by e8 rook: NOT hanging
+assert.strictEqual(T.detectTactic('4k3/8/8/4N3/8/8/4R3/4K3 w - - 0 1', 'e5c6'), 'discovered');
+assert.strictEqual(T.detectTactic('4k3/8/4N3/8/8/8/4R3/4K3 w - - 0 1', 'e6c7'), 'doubleCheck');
+const pvCastle = T.extractPvItems('4k3/8/8/8/8/8/8/4K2R w K - 0 1', ['e1g1', 'e8d8', 'f1e1']);
+assert.strictEqual(JSON.stringify(pvCastle), JSON.stringify([{ p: '', m: 'O-O' }, { p: 'k', m: 'd8' }, { p: 'R', m: 'e1' }]));
+const pvCheck = T.extractPvItems('4k3/8/8/8/2B5/8/8/4K3 w - - 0 1', ['c4f7']);
+assert.strictEqual(JSON.stringify(pvCheck), JSON.stringify([{ p: 'B', m: 'f7+' }]));
 assert.strictEqual(T.pickHumanMove([{ type: 'cp', value: 250, uci: 'e2e4' }, { type: 'cp', value: 10, uci: 'd2d4' }], '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1'), 'e2e4');
 console.log('ALL_TESTS_PASSED');

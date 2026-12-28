@@ -59,6 +59,7 @@
   let lastPlayerBest = null; // { fen, pct, uci } before user moved
   let gameScores = [];
   let currentOpening = '';
+  let initialClockSec = null;
   let blunderText = '';
   let status = '';
   let overlay = null;
@@ -289,6 +290,7 @@
       worker.postMessage('ucinewgame');
       gameScores = [];
       currentOpening = '';
+      initialClockSec = null;
     }
     const { depth, movetime } = MODES[settings.mode] || MODES.balanced;
     const placement = (fen || '').split(' ')[0];
@@ -373,18 +375,82 @@
     return blunderText;
   }
 
+  function findKing(grid, white) {
+    const k = white ? 'K' : 'k';
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) if (grid[r][c] === k) return [r, c];
+    }
+    return null;
+  }
+
+  function pieceAttacksSq(grid, r, c, tr, tc) {
+    const ch = grid[r][c];
+    if (!ch) return false;
+    const lo = ch.toLowerCase();
+    const dr = tr - r, dc = tc - c;
+    if (!dr && !dc) return false;
+    if (lo === 'p') return dr === (ch === 'P' ? -1 : 1) && Math.abs(dc) === 1;
+    if (lo === 'n') return (Math.abs(dr) === 2 && Math.abs(dc) === 1) || (Math.abs(dr) === 1 && Math.abs(dc) === 2);
+    if (lo === 'k') return Math.abs(dr) <= 1 && Math.abs(dc) <= 1;
+    const diag = Math.abs(dr) === Math.abs(dc);
+    const ortho = dr === 0 || dc === 0;
+    if ((lo === 'b' && !diag) || (lo === 'r' && !ortho) || (lo === 'q' && !diag && !ortho)) return false;
+    const sr = Math.sign(dr), sc = Math.sign(dc);
+    for (let nr = r + sr, nc = c + sc; nr !== tr || nc !== tc; nr += sr, nc += sc) {
+      if (grid[nr][nc]) return false;
+    }
+    return true;
+  }
+
   function extractPvItems(fen, uciList) {
     const grid = parseBoard(fen);
     return uciList.map((m) => {
-      const text = `${m.slice(0, 2)}→${m.slice(2, 4)}`;
-      if (!grid) return { p: 'P', m: text };
+      const dest = m.slice(2, 4);
+      const fallback = `${m.slice(0, 2)}→${dest}`;
+      if (!grid || m.length < 4) return { p: 'P', m: fallback };
       const fc = m.charCodeAt(0) - 97, fr = 8 - Number(m[1]);
       const tc = m.charCodeAt(2) - 97, tr = 8 - Number(m[3]);
       const ch = grid[fr]?.[fc];
-      if (!ch) return { p: 'P', m: text };
-      grid[tr][tc] = m[4] ? (ch === ch.toUpperCase() ? m[4].toUpperCase() : m[4].toLowerCase()) : ch;
+      if (!ch) return { p: 'P', m: fallback };
+      const moverWhite = ch === ch.toUpperCase();
+      const lo = ch.toLowerCase();
+      const isCastle = lo === 'k' && Math.abs(tc - fc) === 2;
+      const isEp = lo === 'p' && fc !== tc && !grid[tr][tc];
+      const isCap = Boolean(grid[tr][tc]) || isEp;
+
+      // Disambiguate when another identical piece can also reach (tr, tc).
+      let dis = '';
+      if (lo !== 'p' && lo !== 'k') {
+        const peers = [];
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            if ((r !== fr || c !== fc) && grid[r][c] === ch && pieceAttacksSq(grid, r, c, tr, tc)) {
+              peers.push([r, c]);
+            }
+          }
+        }
+        if (peers.length) {
+          dis = peers.some(([, c]) => c === fc) ? m[1] : m[0];
+        }
+      }
+
+      // Apply move (including castling rook and en passant pawn)
+      if (isEp) grid[fr][tc] = '';
+      grid[tr][tc] = m[4] ? (moverWhite ? m[4].toUpperCase() : m[4].toLowerCase()) : ch;
       grid[fr][fc] = '';
-      return { p: ch, m: text };
+      if (isCastle) {
+        const rf = tc > fc ? 7 : 0;
+        const rt = tc > fc ? 5 : 3;
+        grid[fr][rt] = grid[fr][rf];
+        grid[fr][rf] = '';
+      }
+
+      const ek = findKing(grid, !moverWhite);
+      const chk = ek && isSquareAttacked(grid, ek[0], ek[1], moverWhite) ? '+' : '';
+      const promo = m[4] ? `=${m[4].toUpperCase()}` : '';
+      if (isCastle) return { p: '', m: `${tc > fc ? 'O-O' : 'O-O-O'}${chk}` };
+      if (lo === 'p') return { p: ch, m: `${isCap ? `${m[0]}x` : ''}${dest}${promo}${chk}` };
+      return { p: ch, m: `${dis}${isCap ? 'x' : ''}${dest}${chk}` };
     });
   }
 
@@ -399,13 +465,14 @@
       const dp = Math.round(d / 10);
       wdl = [wp, dp, Math.max(0, 100 - wp - dp)];
     }
+    const isPuzzle = /\/puzzles(\/|$)/.test(location.pathname);
     const placement = lastFen.split(' ')[0];
-    if (ECO[placement]) currentOpening = ECO[placement];
+    if (!isPuzzle && ECO[placement]) currentOpening = ECO[placement];
     const pct = sign === 1 ? winPercent(l) : 100 - winPercent(l);
     const pvMoves = (l.pv || l.uci || '').split(' ').filter((m) => m.length >= 4).slice(0, 4);
     const pvItems = extractPvItems(lastFen, pvMoves.length ? pvMoves : [l.uci]);
     const best = pvItems[0]?.m || `${l.uci.slice(0, 2)}→${l.uci.slice(2, 4)}`;
-    const bestPiece = pvItems[0]?.p || 'P';
+    const bestPiece = pvItems[0]?.p || '';
     const accuracy = gameScores.length ? Math.round(gameScores.reduce((a, b) => a + b, 0) / gameScores.length) : null;
     const tactic = detectTactic(lastFen, l.uci);
     try {
@@ -422,7 +489,7 @@
           tactic,
           accuracy,
           wdl,
-          opening: currentOpening
+          opening: isPuzzle ? '' : currentOpening
         }
       });
     } catch { /* extension reloaded in another tab */ }
@@ -803,6 +870,17 @@
     next[tr][tc] = uci[4] ? (moverWhite ? uci[4].toUpperCase() : uci[4].toLowerCase()) : mover;
     next[fr][fc] = '';
 
+    // 0. Double check & discovered check
+    const ek = findKing(next, !moverWhite);
+    if (ek && isSquareAttacked(next, ek[0], ek[1], moverWhite)) {
+      const direct = pieceAttacksSq(next, tr, tc, ek[0], ek[1]);
+      const withoutMover = next.map((r) => r.slice());
+      withoutMover[tr][tc] = '';
+      const other = isSquareAttacked(withoutMover, ek[0], ek[1], moverWhite);
+      if (direct && other) return 'doubleCheck';
+      if (!direct && other) return 'discovered';
+    }
+
     // 1. Fork: piece attacks >=2 higher-value or undefended enemy pieces (or King)
     const attacked = [];
     const dirs = lo === 'n'
@@ -836,7 +914,7 @@
     const captured = grid[tr][tc];
     if (captured && (captured === captured.toUpperCase()) !== moverWhite) {
       const capVal = PIECE_VAL[captured.toLowerCase()] || 1;
-      if (capVal >= 3 && !isSquareAttacked(grid, tr, tc, !moverWhite)) return 'hanging';
+      if (capVal >= 3 && !isSquareAttacked(next, tr, tc, !moverWhite)) return 'hanging';
     }
     return '';
   }
@@ -877,12 +955,13 @@
     return sideToMove(fen) === myColor;
   }
 
-  function playUciMove(uci, fenSnap) {
+  function playUciMove(uci, fenSnap, hesitateSq = null) {
     const board = findBoard();
     if (!board || !uci || uci.length < 4) return false;
     lastMovedFen = fenSnap;
     const detail = { from: uci.slice(0, 2), to: uci.slice(2, 4), fen: fenSnap };
     if (uci[4]) detail.promotion = uci[4];
+    if (hesitateSq && hesitateSq !== detail.from) detail.hesitate = hesitateSq;
     window.postMessage({ t: `${evtPrefix}-move`, d: detail }, '*');
     return true;
   }
@@ -927,15 +1006,19 @@
     if (!uci || uci.length < 4) return;
     const [lo, hi] = DELAYS[settings.autoDelay] || DELAYS.natural;
     const fullMove = Number((lastFen || '').split(' ')[5]) || 1;
+    const sec = getMyClockSeconds();
+    if (sec !== null && (initialClockSec === null || (fullMove <= 2 && sec > initialClockSec))) {
+      initialClockSec = sec;
+    }
+    const gapCp = lines.length >= 2 && lines[0].type === 'cp' && lines[1].type === 'cp'
+      ? Math.abs(lines[0].value - lines[1].value)
+      : 999;
     const bell = (Math.random() + Math.random()) / 2;
     let wait = lo + bell * (hi - lo);
     if (settings.autoDelay !== 'fast') {
       const grid = parseBoard(lastFen);
       const tc = uci.charCodeAt(2) - 97, tr = 8 - Number(uci[3]);
       const isCapture = !!(grid?.[tr]?.[tc]);
-      const gapCp = lines.length >= 2 && lines[0].type === 'cp' && lines[1].type === 'cp'
-        ? Math.abs(lines[0].value - lines[1].value)
-        : 999;
       if (fullMove <= 5) wait *= 0.55;
       else if (lines.length === 1 || gapCp >= 280) wait *= 0.55;
       else if (isCapture) wait *= 0.65;
@@ -946,20 +1029,28 @@
         if (r < 0.12) wait = 450 + Math.random() * 320;
         else if (r > 0.84) wait += 900 + Math.random() * 1400;
       }
+      // Auto-adapt tempo to time control (Bullet <= 90s, Blitz <= 330s, Rapid > 330s)
+      if (initialClockSec !== null) {
+        if (initialClockSec <= 90) wait *= 0.42;
+        else if (initialClockSec <= 330) wait *= 0.72;
+      }
     }
-    const sec = getMyClockSeconds();
     if (sec !== null && sec < 10) {
       wait = Math.round(140 + Math.random() * 180);
     } else if (sec !== null && sec < 25) {
       wait = Math.round(250 + Math.random() * 300);
     } else {
-      wait = Math.round(wait);
+      wait = Math.round(Math.max(160, wait));
     }
+    const altSq = (fullMove >= 8 && fullMove <= 30 && gapCp <= 30 && lines.length >= 2 &&
+      (sec === null || sec > 25) && Math.random() < 0.12)
+      ? lines[1].uci.slice(0, 2)
+      : null;
     const fenSnap = lastFen;
     autoTimer = setTimeout(() => {
       autoTimer = null;
       if (!settings.enabled || !settings.autoMove || lastFen !== fenSnap) return;
-      playUciMove(uci, fenSnap);
+      playUciMove(uci, fenSnap, altSq);
     }, wait);
   }
 
@@ -1044,6 +1135,9 @@
         pendingFen = null;
         lastMovedFen = null;
         lastPlayerBest = null;
+        gameScores = [];
+        currentOpening = '';
+        initialClockSec = null;
         blunderText = '';
       }
       if (!isBoardPage() || !findBoard()) {
