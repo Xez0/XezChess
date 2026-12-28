@@ -16,18 +16,36 @@
 
   <main>
     <section class="panel live" id="liveBox" hidden>
-      <div class="live-top">
-        <span class="live-eval"><svg class="chess-ico" id="evalIcon" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v2M6.5 2.5h3M5 6.5c0-1.4 1.3-2.5 3-2.5s3 1.1 3 2.5c0 1.1-.6 2.2-1 3.5H6c-.4-1.3-1-2.4-1-3.5ZM4.5 11.5h7l.5 2.5h-8l.5-2.5Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/></svg><span id="liveEval">+0.00</span></span>
-        <span class="live-eco" id="liveEco"></span>
+      <div class="live-head">
+        <div class="live-side">
+          <div class="king-badge" id="evalBadge">
+            <svg id="evalIcon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M10 4.5h4M7.5 10.5c0-2.1 2-3.5 4.5-3.5s4.5 1.4 4.5 3.5c0 1.6-.9 3.2-1.5 5H9c-.6-1.8-1.5-3.4-1.5-5ZM7 17.5h10l.8 3H6.2l.8-3Z"/></svg>
+          </div>
+          <div class="live-score">
+            <div class="live-eval-row">
+              <strong id="liveScore">0.00</strong>
+              <span id="liveSideText">Seimbang</span>
+            </div>
+            <div class="live-sub" id="liveSub"></div>
+          </div>
+        </div>
+        <div class="live-move-pill" id="liveMovePill">
+          <span class="move-ico" id="bestPieceIco"></span>
+          <span id="liveBestText"></span>
+        </div>
       </div>
-      <div class="wdl-bar" aria-label="Peluang menang, seri, kalah">
-        <i class="wdl-w" id="wdlW"></i>
-        <i class="wdl-d" id="wdlD"></i>
-        <i class="wdl-l" id="wdlL"></i>
+
+      <div class="wdl-wrap">
+        <div class="wdl-bar" aria-label="Peluang menang, seri, kalah">
+          <i class="wdl-w" id="wdlW"></i>
+          <i class="wdl-d" id="wdlD"></i>
+          <i class="wdl-l" id="wdlL"></i>
+        </div>
+        <div class="wdl-stats" id="wdlNums"></div>
       </div>
-      <div class="wdl-nums" id="wdlNums"></div>
+
       <div class="live-foot">
-        <span class="live-pv" id="livePv"></span>
+        <div class="live-pv" id="livePv"></div>
         <button type="button" class="copy-fen" id="copyFen" data-i18n="copyFen">Salin FEN</button>
       </div>
     </section>

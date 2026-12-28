@@ -107,14 +107,23 @@
 
   const save = (patch) => chrome.storage.local.set(patch); // onChanged re-renders
 
-  function describeEval(live) {
+  const PIECE_SVG = {
+    k: '<svg viewBox="0 0 24 24"><path d="M12 3v3M10 4.5h4M7.5 10.5c0-2.1 2-3.5 4.5-3.5s4.5 1.4 4.5 3.5c0 1.6-.9 3.2-1.5 5H9c-.6-1.8-1.5-3.4-1.5-5ZM7 17.5h10l.8 3H6.2l.8-3Z"/></svg>',
+    q: '<svg viewBox="0 0 24 24"><path d="M4 8l4 4 4-6 4 6 4-4-2 9H6L4 8Zm2 11h12v2H6v-2Z"/></svg>',
+    r: '<svg viewBox="0 0 24 24"><path d="M6 4h3v2h2V4h2v2h2V4h3v5l-2 2v6l2 2v2H6v-2l2-2v-6L6 9V4Z"/></svg>',
+    b: '<svg viewBox="0 0 24 24"><path d="M12 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4Zm-4 9c0-2.5 1.8-4.5 4-4.5s4 2 4 4.5c0 1.8-.9 3.3-1.5 4.5h-5C8.9 15.3 8 13.8 8 12Zm-1 6.5h10l.8 2.5H6.2l.8-2.5Z"/></svg>',
+    n: '<svg viewBox="0 0 24 24"><path d="M8 20h9l-1-3c-1-3 1-5 1-8 0-3-2-5-5-5l-1 2-4 3 1 2 3-1c-.5 2-2.5 3.5-3 7l1 3Z"/></svg>',
+    p: '<svg viewBox="0 0 24 24"><path d="M12 5a3 3 0 1 1 0 6 3 3 0 0 1 0-6Zm-3 7h6l2 6H7l2-6Zm-2 7h10v2H7v-2Z"/></svg>'
+  };
+
+  function sideSummary(live) {
     const L = t();
     const p = live.pct ?? 50;
     const side = p >= 50 ? L.white : L.black;
-    if (live.mate) return `${side} ${L.mate} (${live.eval})`;
-    if (p >= 80 || p <= 20) return `${side} ${L.winning} (${live.eval})`;
-    if (p >= 56 || p <= 44) return `${side} ${L.advantage} (${live.eval})`;
-    return `${L.equal} (${live.eval})`;
+    if (live.mate) return `${side} ${L.mate}`;
+    if (p >= 80 || p <= 20) return `${side} ${L.winning}`;
+    if (p >= 56 || p <= 44) return `${side} ${L.advantage}`;
+    return L.equal;
   }
 
   const BOARD_RE = /^https:\/\/www\.chess\.com\/(game\/|play\/(computer|online|arena)|analysis|game-review|puzzles)/;
@@ -126,22 +135,36 @@
     const show = !!(onBoardTab && state.enabled && live && live.eval);
     $('liveBox').hidden = !show;
     if (!show) return;
-    $('liveEval').textContent = describeEval(live);
     const p = live.pct ?? 50;
-    $('evalIcon').setAttribute('class', `chess-ico ${p >= 56 ? 'w' : p <= 44 ? 'b' : ''}`);
-    const rightEl = $('liveEco');
-    const isBril = !live.opening && !!live.brilliant;
-    const isTactic = !live.opening && !isBril && !!(live.tactic && L.tactic[live.tactic]);
-    rightEl.className = `live-eco${isBril ? ' bril' : isTactic ? ' tactic' : ''}`;
-    const tTag = isTactic ? `${L.tactic[live.tactic]} · ` : '';
-    rightEl.textContent = live.opening || (live.best ? `${live.brilliant ? '!! ' : tTag || L.bestPrefix}${live.best}` : '');
+    $('evalBadge').className = `king-badge ${p >= 56 ? 'w' : p <= 44 ? 'b' : ''}`;
+    $('liveScore').textContent = live.eval;
+    $('liveSideText').textContent = sideSummary(live);
+    const accText = live.accuracy != null ? `${L.accuracy} ${live.accuracy}%` : '';
+    $('liveSub').textContent = [live.opening, accText].filter(Boolean).join(' · ');
+
+    const pill = $('liveMovePill');
+    const isBril = !!live.brilliant;
+    const isTactic = !isBril && !!(live.tactic && L.tactic[live.tactic]);
+    pill.className = `live-move-pill${isBril ? ' bril' : isTactic ? ' tactic' : ''}`;
+    $('bestPieceIco').innerHTML = PIECE_SVG[live.bestPiece] || PIECE_SVG.p;
+    const prefix = isBril ? '!! ' : isTactic ? `${L.tactic[live.tactic]} · ` : '';
+    $('liveBestText').textContent = live.best ? `${prefix}${live.best}` : '';
+    pill.hidden = !live.best;
+
     const wdl = live.wdl;
     $('wdlW').style.width = wdl ? `${wdl[0]}%` : '0%';
     $('wdlD').style.width = wdl ? `${wdl[1]}%` : '0%';
     $('wdlL').style.width = wdl ? `${wdl[2]}%` : '0%';
-    const acc = live.accuracy != null ? `${L.accuracy} ${live.accuracy}%  ·  ` : '';
-    $('wdlNums').textContent = wdl ? `${acc}${L.white} ${wdl[0]}%  ·  ${L.draw} ${wdl[1]}%  ·  ${L.black} ${wdl[2]}%` : '';
-    $('livePv').textContent = live.pv || '';
+    $('wdlNums').innerHTML = wdl
+      ? `<span class="wdl-stat"><i style="background:#34d399"></i>${L.white} ${wdl[0]}%</span>` +
+        `<span class="wdl-stat"><i style="background:#71717a"></i>${L.draw} ${wdl[1]}%</span>` +
+        `<span class="wdl-stat"><i style="background:#f87171"></i>${L.black} ${wdl[2]}%</span>`
+      : '';
+
+    const items = Array.isArray(live.pvItems) ? live.pvItems : [];
+    $('livePv').innerHTML = items
+      .map((it) => `<span class="pv-chip">${PIECE_SVG[it.p] || PIECE_SVG.p}<span>${it.m}</span></span>`)
+      .join('');
     $('copyFen').hidden = !live.fen;
   }
 
