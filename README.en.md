@@ -1,70 +1,111 @@
+<div align="center">
+
+<img src="icons/icon128.png" alt="XezChess" width="92" height="92" />
+
 # XezChess
 
-**English** · [Bahasa Indonesia](README.md)
+**Local Chess Analysis Assistant for `chess.com` — Stockfish 19 NNUE, 3,863 ECO Openings, & Human-Like Auto-Move**
 
-A Manifest V3 Chrome extension for `chess.com` that brings local **Stockfish 19 NNUE (WebAssembly)** analysis directly into your browser—featuring 10 tactical arrow styles, 3,863 offline ECO openings, tactical motif detection, live game accuracy, and human-like auto-move for both desktop and touch devices.
+[![Release](https://img.shields.io/github/v/release/Xez0/XezChess?style=for-the-badge&color=ff6b3d&label=Release)](https://github.com/Xez0/XezChess/releases/latest)
+[![Manifest V3](https://img.shields.io/badge/Chrome-Manifest%20V3-3fb5ff?style=for-the-badge&logo=googlechrome&logoColor=white)](manifest.json)
+[![Stockfish 19](https://img.shields.io/badge/Engine-Stockfish%2019%20NNUE-34d399?style=for-the-badge)](engine/Copying.txt)
+[![Bilingual](https://img.shields.io/badge/Language-EN%20%7C%20ID-a78bfa?style=for-the-badge)](README.md)
+[![License](https://img.shields.io/badge/License-MIT-f4f4f5?style=for-the-badge)](LICENSE)
 
----
+**English** · [Bahasa Indonesia](README.md) · [Download Latest Release](https://github.com/Xez0/XezChess/releases/latest)
 
-## Key Features
-
-- **100% Local Offline Engine** — Runs Stockfish 19 WASM inside an isolated Blob Web Worker with zero external API calls.
-- **10 Arrow Styles & Adaptive Count** — Choose from 10 distinct arrow designs (Sharp Classic, Slim, Neon Glow, Pill, Dashed, Hollow, Faded Tail, Chevron, Laser Target, Tapered) with dynamic `1–4` or manual `1–4` arrow limits.
-- **Opponent Threat Arrow** — Displays the opponent's strongest reply in a distinct translucent/dashed crimson style so it never blends into your move hints.
-- **3,863 ECO Openings + Opening Book** — Identifies thousands of official opening lines offline and supports optional weighted opening-book variety (561 early positions).
-- **Tactical Motif & Live Accuracy** — Detects **Fork**, **Pin**, **Skewer**, **Brilliant (`!!`)** sacrifices, **Blunder/Mistake** alerts, plus real-time **Accuracy (%)** and Win/Draw/Loss (WDL) bars in the popup card.
-- **Human-Like Auto-Move (Desktop & Mobile)** — Automatically detects **mouse** (PC/laptop) vs **touch** (phone/tablet) environments, mixes click-to-move and curved Bezier drags, adapts speed when low on clock time, and clicks pawn promotions naturally.
-- **Strength & Tempo Controls** — Configurable **Elo** limits (`1500`, `2000`, `2500`, `Max`), analysis presets (**Fast** Depth 14, **Balanced** Depth 22, **Deep** Depth 26), background **Ponder**, and built-in **English / Indonesian** UI switching.
+</div>
 
 ---
 
-## Installation
+## ✨ Key Features
 
-1. Clone or download this repository:
-   ```bash
-   git clone https://github.com/Xez0/XezChess.git
-   ```
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### ⚡ 100% Offline Local Engine
+Runs **Stockfish 19 NNUE (WebAssembly)** inside an isolated Blob Web Worker with zero external API calls, adapting search time to board complexity and clock pressure.
+
+### 🎨 10 Arrow Styles & Color Picker
+Choose from **10 tactical arrow designs** (Classic, Slim, Neon, Pill, Dashed, Hollow, Faded Tail, Chevron, Laser Target, Tapered), dynamic `1–4` arrows, and a **custom color palette**.
+
+### 🎯 Threat & Tactical Motifs
+Displays the **opponent's best threat** in a distinct crimson ghost/dashed style, and detects **Forks**, **Pins**, **Skewers**, **Brilliant (`!!`)** sacrifices, and **Blunder / Mistake** alerts.
+
+</td>
+<td width="50%" valign="top">
+
+### 📖 3,863 ECO Openings + Book
+Built-in offline opening database (`lichess-org/chess-openings`) paired with a **561-position weighted opening book** for varied, sound early-game play.
+
+### 📊 Live Eval, PV & Copy FEN
+Live popup card displays position evaluation, **Win / Draw / Loss (WDL)** bars, real-time **Accuracy (%)**, a **4-move continuation (PV)**, and one-click **Copy FEN**.
+
+### 🖱️ Human-Like (Desktop & Mobile)
+Automatically detects **mouse** (PC/laptop) vs **touch** (phone/tablet) input, mixes click-to-move with curved Bezier drags, and speeds up naturally under low clock time.
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🚀 Installation
+
+### Option 1 — From GitHub Releases *(Recommended)*
+1. Download **`XezChess-v1.0.0.zip`** from the [Releases](https://github.com/Xez0/XezChess/releases/latest) page and extract it.
 2. Open `chrome://extensions` in your Chromium-based browser and enable **Developer mode**.
-3. Click **Load unpacked** and select the `XezChess` folder.
-4. Open `chess.com` and enter a game, bot match, puzzle, or analysis board.
+3. Click **Load unpacked** and select the extracted folder.
+4. Open `chess.com` and enter a match, puzzle, or analysis board.
+
+### Option 2 — Clone Repository
+```bash
+git clone https://github.com/Xez0/XezChess.git
+```
+Then load the `XezChess` folder via **Load unpacked** in `chrome://extensions`.
 
 ---
 
-## Keyboard Shortcuts
+## ⌨️ Keyboard Shortcuts & Controls
 
 | Shortcut | Action |
-|---|---|
-| `Alt + X` | Toggle hint arrows |
-| `Alt + A` | Toggle Auto move |
+| :---: | :--- |
+| <kbd>Alt</kbd> + <kbd>X</kbd> | Toggle hint arrows |
+| <kbd>Alt</kbd> + <kbd>A</kbd> | Toggle Auto move |
+
+> [!TIP]
+> Click the **XezChess** toolbar icon anytime to configure **Elo strength** (`1500` / `2000` / `2500` / `Max`), **Analysis mode** (`Fast` / `Balanced` / `Deep`), UI language (**English** / **Indonesia**), and arrow styles/colors live.
 
 ---
 
-## Project Structure
+<details>
+<summary><b>🗂️ Project Structure & Technical Notes</b></summary>
 
 | File / Folder | Responsibility |
-|---|---|
+| :--- | :--- |
 | `manifest.json` | Manifest V3 config, `storage` permission, and `web_accessible_resources` |
 | `src/config.js` | Default settings and browser language detection (`id` / `en`) |
 | `src/openings.js` | Offline database of 3,863 ECO openings and 561 weighted book positions |
-| `src/bridge.js` | MAIN-world script for FEN/color sync and human-like mouse/touch input simulation |
-| `src/advisor.js` | Stockfish WASM worker orchestration, adaptive search, tactic/blunder detection, and SVG rendering |
+| `src/bridge.js` | MAIN-world script for FEN/color sync and human-like mouse/touch simulation |
+| `src/advisor.js` | Stockfish WASM orchestration, adaptive search, tactic/blunder detection, & SVG rendering |
 | `src/overlay.css` | Board overlay styles and dark-theme eval bar restyling |
-| `ui/` | Dark popup panel (`panel.html`, `panel.css`, `panel.js`, `hero.jpg`), SVG previews, and language switcher |
+| `ui/` | Dark popup panel (`panel.html`, `panel.css`, `panel.js`, `hero.jpg`) |
 | `_locales/` | Extension metadata localization (`id` and `en`) |
 | `icons/` | Extension icons (`16`, `48`, `128` px) |
 | `engine/` | Bundled `stockfish.js` and `stockfish.wasm` binaries |
 | `tests/advisor.test.js` | Local unit test suite (`node tests/advisor.test.js`) |
 
-No persistent background service worker is used; scripts are injected solely on `https://www.chess.com/*`.
+- No persistent background service worker is used; scripts only run on `https://www.chess.com/*`.
+- Uses **single-threaded Stockfish WASM** for universal MV3 stability without requiring `COOP/COEP` headers.
+
+</details>
 
 ---
 
-## Technical Notes & License
+## ⚖️ License & Fair Play
 
-- **DOM fallback limit:** If the board's internal game object is unavailable, FEN reconstruction from DOM nodes remains active without castling or *en passant* rights.
-- **Single-threaded WASM:** Uses single-threaded Stockfish WASM for universal MV3 stability without requiring `Cross-Origin-Embedder-Policy` headers on host pages.
 - **License:** XezChess extension code is licensed under [MIT](LICENSE). The bundled Stockfish engine in `engine/` is licensed under GPLv3 ([engine/Copying.txt](engine/Copying.txt)).
 
-## Fair Play
-
-Use XezChess strictly for study, post-game analysis, puzzles, or playing against computer bots. Using engine assistance in live or rated games violates `chess.com` Fair Play policies and may result in account suspension. Use at your own risk.
+> [!WARNING]
+> **Fair Play:** Use XezChess strictly for study, post-game analysis, tactical training, or bot matches. Using engine assistance in live or rated games violates `chess.com` Fair Play policies and may result in account suspension. Use at your own risk.
