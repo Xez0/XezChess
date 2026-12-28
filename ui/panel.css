@@ -310,6 +310,9 @@ kbd {
 }
 .foot-wm {
   align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-top: 2px;
   color: var(--muted);
   font-size: 10.5px;
@@ -317,6 +320,7 @@ kbd {
   opacity: 0.72;
   transition: opacity 0.12s ease, color 0.12s ease;
 }
+.foot-wm svg { width: 12px; height: 12px; flex: none; }
 .foot-wm:hover { opacity: 1; color: var(--text); text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
