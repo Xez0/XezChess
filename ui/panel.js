@@ -111,10 +111,9 @@
     const L = t();
     const p = live.pct ?? 50;
     const side = p >= 50 ? L.white : L.black;
-    const king = p >= 50 ? '♔ ' : '♚ ';
-    if (live.mate) return `${king}${side} ${L.mate} (${live.eval})`;
-    if (p >= 80 || p <= 20) return `${king}${side} ${L.winning} (${live.eval})`;
-    if (p >= 56 || p <= 44) return `${king}${side} ${L.advantage} (${live.eval})`;
+    if (live.mate) return `${side} ${L.mate} (${live.eval})`;
+    if (p >= 80 || p <= 20) return `${side} ${L.winning} (${live.eval})`;
+    if (p >= 56 || p <= 44) return `${side} ${L.advantage} (${live.eval})`;
     return `${L.equal} (${live.eval})`;
   }
 
@@ -128,6 +127,8 @@
     $('liveBox').hidden = !show;
     if (!show) return;
     $('liveEval').textContent = describeEval(live);
+    const p = live.pct ?? 50;
+    $('evalIcon').setAttribute('class', `chess-ico ${p >= 56 ? 'w' : p <= 44 ? 'b' : ''}`);
     const rightEl = $('liveEco');
     const isBril = !live.opening && !!live.brilliant;
     const isTactic = !live.opening && !isBril && !!(live.tactic && L.tactic[live.tactic]);

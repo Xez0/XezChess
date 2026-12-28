@@ -371,24 +371,6 @@
     return blunderText;
   }
 
-  const FIG = { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' };
-
-  function formatPvMoves(fen, uciList) {
-    const grid = parseBoard(fen);
-    return uciList.map((m) => {
-      const base = `${m.slice(0, 2)}→${m.slice(2, 4)}`;
-      if (!grid) return base;
-      const fc = m.charCodeAt(0) - 97, fr = 8 - Number(m[1]);
-      const tc = m.charCodeAt(2) - 97, tr = 8 - Number(m[3]);
-      const ch = grid[fr]?.[fc];
-      if (!ch) return base;
-      const icon = FIG[ch.toLowerCase()] || '';
-      grid[tr][tc] = m[4] ? (ch === ch.toUpperCase() ? m[4].toUpperCase() : m[4].toLowerCase()) : ch;
-      grid[fr][fc] = '';
-      return `${icon}${base}`;
-    });
-  }
-
   function publishLive() {
     if (!lines.length || !lastFen) return;
     const l = lines[0];
@@ -402,12 +384,11 @@
     }
     const placement = lastFen.split(' ')[0];
     const pct = sign === 1 ? winPercent(l) : 100 - winPercent(l);
-    const pvMoves = (l.pv || l.uci || '').split(' ').filter((m) => m.length >= 4).slice(0, 4);
-    const formatted = formatPvMoves(lastFen, pvMoves.length ? pvMoves : [l.uci]);
-    const best = formatted[0] || `${l.uci.slice(0, 2)}→${l.uci.slice(2, 4)}`;
+    const best = `${l.uci.slice(0, 2)}→${l.uci.slice(2, 4)}`;
     const accuracy = gameScores.length ? Math.round(gameScores.reduce((a, b) => a + b, 0) / gameScores.length) : null;
     const tactic = detectTactic(lastFen, l.uci);
-    const pv = formatted.join(' · ');
+    const pv = (l.pv || l.uci || '').split(' ').filter((m) => m.length >= 4).slice(0, 4)
+      .map((m) => `${m.slice(0, 2)}→${m.slice(2, 4)}`).join(' · ');
     try {
       chrome.storage?.local?.set({
         xcLive: {
