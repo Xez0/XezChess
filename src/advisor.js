@@ -891,7 +891,11 @@
     const bell = (Math.random() + Math.random()) / 2;
     let wait = lo + bell * (hi - lo);
     if (settings.autoDelay !== 'fast') {
+      const grid = parseBoard(lastFen);
+      const tc = uci.charCodeAt(2) - 97, tr = 8 - Number(uci[3]);
+      const isCapture = !!(grid?.[tr]?.[tc]);
       if (fullMove <= 5) wait *= 0.55;
+      else if (isCapture) wait *= 0.65;
       else if (lines[0]?.type === 'mate' || fullMove > 32) wait *= 0.72;
       else {
         const r = Math.random();

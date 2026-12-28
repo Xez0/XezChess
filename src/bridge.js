@@ -82,14 +82,20 @@
     const bend = (Math.random() < 0.5 ? -1 : 1) * Math.min(24, dist * rand(0.06, 0.16));
     const ctrl = { x: (a.x + b.x) / 2 - (dy / dist) * bend, y: (a.y + b.y) / 2 + (dx / dist) * bend };
     const steps = Math.max(6, Math.min(13, Math.round(dist / 28)));
+    const overshoot = dist > 140 && Math.random() < 0.25 ? rand(3, 5.5) : 0;
+    const stepDelay = dist < 100 ? [8, 15] : [13, 22];
     for (let i = 1; i <= steps; i++) {
       const u = i / steps;
       const t = u * u * (3 - 2 * u); // smooth ease-in-out
       const omt = 1 - t;
-      const x = omt * omt * a.x + 2 * omt * t * ctrl.x + t * t * b.x + (i < steps ? rand(-1.4, 1.4) : 0);
-      const y = omt * omt * a.y + 2 * omt * t * ctrl.y + t * t * b.y + (i < steps ? rand(-1.4, 1.4) : 0);
+      let x = omt * omt * a.x + 2 * omt * t * ctrl.x + t * t * b.x + (i < steps ? rand(-1.4, 1.4) : 0);
+      let y = omt * omt * a.y + 2 * omt * t * ctrl.y + t * t * b.y + (i < steps ? rand(-1.4, 1.4) : 0);
+      if (overshoot && i === steps - 1) {
+        x += (dx / dist) * overshoot;
+        y += (dy / dist) * overshoot;
+      }
       emit(document, 'pointermove', 'mousemove', x, y, buttons, touch);
-      await sleep(rand(12, 22));
+      await sleep(rand(stepDelay[0], stepDelay[1]));
     }
   }
 

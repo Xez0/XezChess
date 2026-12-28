@@ -174,7 +174,13 @@
     const b = e.target.closest('button[data-color]');
     if (b) save({ arrowColor: b.dataset.color });
   });
-  $('arrowColor').addEventListener('input', (e) => save({ arrowColor: e.target.value }));
+  let colorTimer = null;
+  $('arrowColor').addEventListener('input', (e) => {
+    const val = e.target.value;
+    $('themeDesc').textContent = val.toUpperCase();
+    clearTimeout(colorTimer);
+    colorTimer = setTimeout(() => save({ arrowColor: val }), 60);
+  });
   $('reset').addEventListener('click', () => save(DEFAULTS));
   $('copyFen').addEventListener('click', async () => {
     if (!lastLive?.fen) return;

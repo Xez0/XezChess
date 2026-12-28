@@ -38,6 +38,9 @@ assert.strictEqual(T.isSacrifice(sacFen, 'b1c3'), false);
 const ranked = T.rankLines([{ type: 'cp', value: 120, uci: 'b1c3' }, { type: 'cp', value: 100, uci: 'c4f7' }], sacFen);
 assert.strictEqual(ranked[0].uci, 'c4f7');
 assert.strictEqual(ranked[0].brilliant, true);
+const earlyOpening = sacFen.replace(/ 4$/, ' 2');
+assert.strictEqual(T.rankLines([{ type: 'cp', value: 120, uci: 'b1c3' }, { type: 'cp', value: 100, uci: 'c4f7' }], earlyOpening)[0].brilliant, undefined);
+assert.strictEqual(T.rankLines([{ type: 'cp', value: 500, uci: 'b1c3' }, { type: 'cp', value: 490, uci: 'c4f7' }], sacFen)[0].brilliant, undefined);
 
 // 3. Blunder alert on >=18% win drop, silent on /analysis
 T.setState('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', [{ type: 'cp', value: 100, uci: 'e2e4', wdl: [750, 200, 50] }]);
