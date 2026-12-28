@@ -111,9 +111,10 @@
     const L = t();
     const p = live.pct ?? 50;
     const side = p >= 50 ? L.white : L.black;
-    if (live.mate) return `${side} ${L.mate} (${live.eval})`;
-    if (p >= 80 || p <= 20) return `${side} ${L.winning} (${live.eval})`;
-    if (p >= 56 || p <= 44) return `${side} ${L.advantage} (${live.eval})`;
+    const king = p >= 50 ? '♔ ' : '♚ ';
+    if (live.mate) return `${king}${side} ${L.mate} (${live.eval})`;
+    if (p >= 80 || p <= 20) return `${king}${side} ${L.winning} (${live.eval})`;
+    if (p >= 56 || p <= 44) return `${king}${side} ${L.advantage} (${live.eval})`;
     return `${L.equal} (${live.eval})`;
   }
 
