@@ -53,16 +53,17 @@ Automatically detects **mouse** (PC/laptop) vs **touch** (phone/tablet) input, m
 
 ## 🚀 Installation
 
-### 💻 Desktop / Laptop (Chrome, Brave, Edge, Opera)
+### 💻 Desktop / Laptop (Chrome, Brave, Edge, Opera, Firefox)
 1. Download **`XezChess-v1.0.0.zip`** from the [Releases](https://github.com/Xez0/XezChess/releases/latest) page and **extract** it into a permanent folder (e.g., `Documents/XezChess`). *(Do not delete this folder after installing).*
-2. Open your browser's extensions page:
-   - **Chrome:** `chrome://extensions`
-   - **Brave:** `brave://extensions`
-   - **Edge:** `edge://extensions`
-3. Turn on **Developer mode** in the top-right corner.
-4. Click **Load unpacked** and select the extracted `XezChess` folder *(the folder that directly contains `manifest.json`)*.
-5. Click the **Extensions (🧩)** icon in the toolbar and **Pin** **XezChess** for quick access.
-6. Open `https://www.chess.com` and enter a match, bot game, or analysis board.
+2. **Chromium Browsers (Chrome / Brave / Edge / Opera):**
+   - Open `chrome://extensions` (`brave://extensions` / `edge://extensions`).
+   - Turn on **Developer mode** in the top-right corner.
+   - Click **Load unpacked** and select the extracted `XezChess` folder *(containing `manifest.json`)*.
+3. **Mozilla Firefox (Desktop ≥ 128):**
+   - Open `about:debugging#/runtime/this-firefox`.
+   - Click **Load Temporary Add-on…** and select `manifest.json` inside the `XezChess` folder *(for permanent unsigned installs, use Firefox Developer Edition / Nightly with `xpinstall.signatures.required = false`)*.
+4. Click the **Extensions (🧩)** icon in the toolbar and **Pin** **XezChess** for quick access.
+5. Open `https://www.chess.com` and enter a match, bot game, or analysis board.
 
 > [!NOTE]
 > When updating to a newer version, replace the extracted files, click **Reload (↻)** on the XezChess card in `chrome://extensions`, and refresh (`F5`) `chess.com`.
@@ -83,8 +84,10 @@ Automatically detects **mouse** (PC/laptop) vs **touch** (phone/tablet) input, m
 | **Microsoft Edge** | Official (curated extension catalog) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx) |
 | **Edge Canary** | Experimental (`edge://flags` / `.crx`) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary) |
 | **Yandex Browser** | Limited (build-dependent) | [Google Play](https://play.google.com/store/apps/details?id=com.yandex.browser) · [GitHub](https://github.com/yandex/browser-extensions) |
+| **Firefox Nightly** | Gecko MV3 (Custom Collection / Debug) | [Google Play](https://play.google.com/store/apps/details?id=org.mozilla.fenix) |
+| **Firefox Android** | Gecko (requires AMO-signed `.xpi`) | [Google Play](https://play.google.com/store/apps/details?id=org.mozilla.firefox) |
 
-> *Note on **Firefox for Android**:* Firefox uses the Gecko engine with `.xpi` add-ons (addons.mozilla.org) and cannot directly load Chrome MV3 `.zip` packages via *Load unpacked* like the Chromium browsers above.
+> *Note on **Firefox Android**:* `manifest.json` includes `browser_specific_settings.gecko` (`>= 128.0`). On mobile, unsigned add-ons can be sideloaded via **Firefox Nightly** (*Settings → About Firefox Nightly* tap logo 5× → *Custom Add-on collection* / *Install extension from file*).
 
 2. Download **`XezChess-v1.0.0.zip`** from the [Releases](https://github.com/Xez0/XezChess/releases/latest) page *(saved in your `Downloads` folder)*.
 3. Open the browser menu (⋮) → **Extensions**.

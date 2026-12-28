@@ -32,5 +32,11 @@
   ],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "xezchess@xez0.github.io",
+      "strict_min_version": "128.0"
+    }
   }
 }

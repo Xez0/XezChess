@@ -53,16 +53,17 @@ Otomatis mendeteksi input **mouse** (laptop/PC) atau **sentuhan** (HP/tablet), m
 
 ## 🚀 Cara Pemasangan
 
-### 💻 Laptop / PC (Chrome, Brave, Edge, Opera)
+### 💻 Laptop / PC (Chrome, Brave, Edge, Opera, Firefox)
 1. Unduh **`XezChess-v1.0.0.zip`** di halaman [Releases](https://github.com/Xez0/XezChess/releases/latest), lalu **ekstrak** ke folder permanen (misal `Documents/XezChess`). *(Jangan hapus folder ini setelah dipasang).*
-2. Buka halaman ekstensi di browser:
-   - **Chrome:** `chrome://extensions`
-   - **Brave:** `brave://extensions`
-   - **Edge:** `edge://extensions`
-3. Aktifkan sakelar **Developer mode** (Mode pengembang) di pojok kanan atas.
-4. Klik tombol **Load unpacked** (Muat yang belum dikemas), lalu pilih folder `XezChess` hasil ekstrak *(pastikan di dalamnya langsung terlihat file `manifest.json`)*.
-5. Klik ikon **Puzzle (🧩)** di kanan atas browser → **Pin** **XezChess** agar mudah dibuka.
-6. Buka `https://www.chess.com`, masuk ke permainan / bot / analisis, dan selesai!
+2. **Browser Chromium (Chrome / Brave / Edge / Opera):**
+   - Buka `chrome://extensions` (`brave://extensions` / `edge://extensions`).
+   - Aktifkan sakelar **Developer mode** (Mode pengembang) di pojok kanan atas.
+   - Klik **Load unpacked** dan pilih folder `XezChess` hasil ekstrak *(pastikan di dalamnya langsung terlihat file `manifest.json`)*.
+3. **Mozilla Firefox (Desktop ≥ 128):**
+   - Buka `about:debugging#/runtime/this-firefox`.
+   - Klik **Load Temporary Add-on…** dan pilih file `manifest.json` di dalam folder `XezChess` *(untuk pemasangan permanen tanpa tanda tangan AMO, gunakan Firefox Developer Edition / Nightly dengan `xpinstall.signatures.required = false`)*.
+4. Klik ikon **Extensions / Puzzle (🧩)** di kanan atas browser → **Pin** **XezChess** agar mudah dibuka.
+5. Buka `https://www.chess.com`, masuk ke permainan / bot / analisis, dan selesai!
 
 > [!NOTE]
 > Jika ada pembaruan versi, cukup timpa folder hasil ekstrak lalu klik tombol **Reload (↻)** di kartu XezChess pada `chrome://extensions` dan **F5** halaman `chess.com`.
@@ -83,8 +84,10 @@ Otomatis mendeteksi input **mouse** (laptop/PC) atau **sentuhan** (HP/tablet), m
 | **Microsoft Edge** | Resmi (katalog ekstensi terbatas) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx) |
 | **Edge Canary** | Eksperimental (`edge://flags` / `.crx`) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary) |
 | **Yandex Browser** | Terbatas (per versi) | [Google Play](https://play.google.com/store/apps/details?id=com.yandex.browser) · [GitHub](https://github.com/yandex/browser-extensions) |
+| **Firefox Nightly** | Gecko MV3 (Custom Collection / Debug) | [Google Play](https://play.google.com/store/apps/details?id=org.mozilla.fenix) |
+| **Firefox Android** | Gecko (butuh rilis tertandatangani AMO) | [Google Play](https://play.google.com/store/apps/details?id=org.mozilla.firefox) |
 
-> *Catatan soal **Firefox Android**:* Firefox memakai engine Gecko dengan format add-on `.xpi` (addons.mozilla.org), sehingga belum bisa langsung memuat paket `.zip` Chrome MV3 lewat *Load unpacked* seperti browser Chromium di atas.
+> *Catatan **Firefox Android**:* `manifest.json` sudah menyertakan `browser_specific_settings.gecko` (`>= 128.0`). Di HP, add-on yang belum ditandatangani AMO dapat dipasang lewat **Firefox Nightly** (*Settings → About Firefox Nightly* ketuk logo 5× → *Custom Add-on collection* / *Install extension from file*).
 
 2. Unduh **`XezChess-v1.0.0.zip`** dari halaman [Releases](https://github.com/Xez0/XezChess/releases/latest) *(simpan di folder `Download`)*.
 3. Buka menu browser (⋮) → pilih **Extensions** (Ekstensi).
