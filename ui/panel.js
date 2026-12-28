@@ -10,7 +10,8 @@
       delayTitle: 'Jeda gerak', delayFast: 'Cepat', delayNatural: 'Natural',
       eloTitle: 'Kekuatan Elo', modeTitle: 'Mode analisis',
       modeFast: 'Cepat', modeBalanced: 'Seimbang', modeDeep: 'Dalam',
-      arrowTitle: 'Gaya panah', countTitle: 'Jumlah panah',
+      arrowTitle: 'Gaya panah', themeTitle: 'Warna panah', countTitle: 'Jumlah panah',
+      copyFen: 'Salin FEN', copiedFen: 'Tersalin!',
       catAnalysis: 'Analisis', catDisplay: 'Tampilan',
       optPonder: 'Pre-analisis (Ponder)', optBlunder: 'Peringatan blunder',
       optBrilliant: 'Prioritas langkah brilliant (!!)', optThreat: 'Balasan terbaik lawan',
@@ -37,7 +38,8 @@
       delayTitle: 'Move delay', delayFast: 'Fast', delayNatural: 'Natural',
       eloTitle: 'Elo strength', modeTitle: 'Analysis mode',
       modeFast: 'Fast', modeBalanced: 'Balanced', modeDeep: 'Deep',
-      arrowTitle: 'Arrow style', countTitle: 'Arrow count',
+      arrowTitle: 'Arrow style', themeTitle: 'Arrow color', countTitle: 'Arrow count',
+      copyFen: 'Copy FEN', copiedFen: 'Copied!',
       catAnalysis: 'Analysis', catDisplay: 'Display',
       optPonder: 'Pre-analysis (Ponder)', optBlunder: 'Blunder alert',
       optBrilliant: 'Prioritize brilliant moves (!!)', optThreat: 'Opponent best reply',
@@ -84,6 +86,16 @@
     $('modeDesc').textContent = L.modeDesc[state.mode] || '';
     $('delayDesc').textContent = L.delayDesc[state.autoDelay] || '';
     $('arrowDesc').textContent = L.arrowDesc[String(state.arrowStyle || '1')] || '';
+    const customCol = (state.arrowColor || '#ff6b3d').toLowerCase();
+    $('arrowColor').value = customCol;
+    $('themeDesc').textContent = customCol.toUpperCase();
+    let matchedPreset = false;
+    document.querySelectorAll('#colorWell button[data-color]').forEach((b) => {
+      const hit = b.dataset.color.toLowerCase() === customCol;
+      if (hit) matchedPreset = true;
+      b.setAttribute('aria-pressed', String(hit));
+    });
+    $('customColorBtn').setAttribute('aria-pressed', String(!matchedPreset));
     $('delayWrap').hidden = !state.autoMove;
     $('hintsDesc').textContent = state.maxHints >= 5 ? L.hintsAuto : L.hintsMax(state.maxHints);
     $('opts').disabled = !state.enabled;
@@ -127,6 +139,8 @@
     $('wdlL').style.width = wdl ? `${wdl[2]}%` : '0%';
     const acc = live.accuracy != null ? `${L.accuracy} ${live.accuracy}%  ·  ` : '';
     $('wdlNums').textContent = wdl ? `${acc}${L.white} ${wdl[0]}%  ·  ${L.draw} ${wdl[1]}%  ·  ${L.black} ${wdl[2]}%` : '';
+    $('livePv').textContent = live.pv || '';
+    $('copyFen').hidden = !live.fen;
   }
 
   const loadState = () => {
@@ -156,5 +170,18 @@
     const b = e.target.closest('button');
     if (b) save({ [b.dataset.k]: b.dataset.k === 'maxHints' ? Number(b.dataset.v) : b.dataset.v });
   }));
+  $('colorWell').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-color]');
+    if (b) save({ arrowColor: b.dataset.color });
+  });
+  $('arrowColor').addEventListener('input', (e) => save({ arrowColor: e.target.value }));
   $('reset').addEventListener('click', () => save(DEFAULTS));
+  $('copyFen').addEventListener('click', async () => {
+    if (!lastLive?.fen) return;
+    try {
+      await navigator.clipboard.writeText(lastLive.fen);
+      $('copyFen').textContent = t().copiedFen;
+      setTimeout(() => { $('copyFen').textContent = t().copyFen; }, 1200);
+    } catch { /* clipboard denied */ }
+  });
 })();

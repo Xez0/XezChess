@@ -11,6 +11,7 @@ globalThis.XEZ_DEFAULTS = {
   knightL: true,
   openingBook: true,
   arrowStyle: '1', // '1'..'10'
+  arrowColor: '#ff6b3d',
   maxHints: 5,
   mode: 'balanced',
   elo: 'max', // '1500' | '2000' | '2500' | 'max'

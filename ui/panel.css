@@ -124,6 +124,35 @@ fieldset:disabled { opacity: 0.42; }
 .wdl-d { background: #71717a; }
 .wdl-l { background: #f87171; }
 .wdl-nums { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.live-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+  border-top: 1px solid var(--stroke);
+}
+.live-pv {
+  font-size: 10.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.copy-fen {
+  flex: none;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--well);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.copy-fen:hover { background: var(--surface-2); }
 
 /* master toggle */
 .master {
@@ -202,6 +231,41 @@ input:focus-visible ~ .track { outline: 2px solid var(--accent); outline-offset:
 #elo { grid-template-columns: repeat(4, 1fr); }
 #mode { grid-template-columns: repeat(3, 1fr); }
 #arrowStyle { grid-template-columns: repeat(5, 1fr); }
+.color-well {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  place-items: center;
+  padding: 6px 4px;
+  border-radius: 9px;
+  background: var(--well);
+}
+.swatch-btn {
+  position: relative;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--sw);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.swatch-btn:hover { transform: scale(1.12); }
+.swatch-btn[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--well), 0 0 0 3.5px var(--text);
+}
+.swatch-custom {
+  background: conic-gradient(#ff6b3d, #fbbf24, #34d399, #38bdf8, #a78bfa, #fb7185, #ff6b3d);
+}
+.swatch-custom input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  border: 0;
+}
 #maxHints { grid-template-columns: 1.5fr repeat(4, 1fr); }
 
 .seg button {

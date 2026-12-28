@@ -19,14 +19,15 @@
   const ENGINE_JITTER_MS = 200; // ±200ms variance on movetime to avoid fixed-timing fingerprints
   const SVG = 'http://www.w3.org/2000/svg';
 
-  // Arrow colour per rank, best first.
-  const COLORS = [
-    { fill: '#ff6b3d', rim: '#5c1f0c' },
+  const SECONDARY_COLORS = [
     { fill: '#3fb5ff', rim: '#0b3a5c' },
     { fill: '#ffc857', rim: '#5c4308' },
-    { fill: '#b79cff', rim: '#2f1d63' },
-    { fill: '#6ee0c0', rim: '#0b4636' }
+    { fill: '#b79cff', rim: '#2f1d63' }
   ];
+  const activeColors = () => {
+    const main = /^#[0-9a-f]{6}$/i.test(settings.arrowColor || '') ? settings.arrowColor : '#ff6b3d';
+    return [{ fill: main, rim: 'rgba(0, 0, 0, 0.55)' }, ...SECONDARY_COLORS];
+  };
   const BRILLIANT_COLOR = { fill: '#22d3ee', rim: '#083344' };
   const THREAT_COLOR = { fill: '#ff4d6d', rim: '#590d22' };
   const PIECES = {
@@ -212,15 +213,17 @@
       if (pondering) return;
       const mp = line.match(/ multipv (\d+)/);
       const sc = line.match(/ score (cp|mate) (-?\d+)/);
-      const pv = line.match(/ pv (\S+)(?:\s+(\S+))?/);
+      const pvM = line.match(/ pv (.+)/);
+      const pvMoves = pvM ? pvM[1].trim().split(/\s+/).slice(0, 4) : [];
       const wdl = line.match(/ wdl (\d+) (\d+) (\d+)/);
       const dp = line.match(/ depth (\d+)/);
-      if (mp && sc && pv) {
+      if (mp && sc && pvMoves.length) {
         found.set(Number(mp[1]), {
           type: sc[1],
           value: Number(sc[2]),
-          uci: pv[1],
-          reply: pv[2] || '',
+          uci: pvMoves[0],
+          reply: pvMoves[1] || '',
+          pv: pvMoves.join(' '),
           wdl: wdl ? [Number(wdl[1]), Number(wdl[2]), Number(wdl[3])] : null
         });
       }
@@ -384,6 +387,8 @@
     const best = `${l.uci.slice(0, 2)}→${l.uci.slice(2, 4)}`;
     const accuracy = gameScores.length ? Math.round(gameScores.reduce((a, b) => a + b, 0) / gameScores.length) : null;
     const tactic = detectTactic(lastFen, l.uci);
+    const pv = (l.pv || l.uci || '').split(' ').filter((m) => m.length >= 4).slice(0, 4)
+      .map((m) => `${m.slice(0, 2)}→${m.slice(2, 4)}`).join(' · ');
     try {
       chrome.storage?.local?.set({
         xcLive: {
@@ -391,6 +396,8 @@
           pct,
           mate: l.type === 'mate',
           best,
+          pv,
+          fen: lastFen,
           brilliant: !!l.brilliant,
           tactic,
           accuracy,
@@ -818,14 +825,16 @@
 
   function rankLines(rawLines, fen) {
     if (!settings.brilliant || rawLines.length < 1) return rawLines;
+    const fullMove = Number((fen || '').split(' ')[5]) || 1;
+    if (fullMove <= 3) return rawLines;
     const best = rawLines[0];
     const bestCp = best.type === 'mate' ? (best.value > 0 ? 10000 : -10000) : best.value;
-    if (bestCp < -20) return rawLines; // don't force sacrifices when already losing
+    if (bestCp < -25 || bestCp > 400) return rawLines; // only competitive positions, not already winning big
     let picked = -1;
     for (let i = 0; i < rawLines.length; i++) {
       const l = rawLines[i];
       const cp = l.type === 'mate' ? (l.value > 0 ? 10000 : -10000) : l.value;
-      const safe = best.type === 'mate' ? (l.type === 'mate' && l.value > 0) : (bestCp - cp <= 35 && cp >= -15);
+      const safe = best.type === 'mate' ? (l.type === 'mate' && l.value > 0) : (bestCp - cp <= 25 && cp >= -15);
       if (safe && isSacrifice(fen, l.uci)) { picked = i; break; }
     }
     if (picked < 0) return rawLines;
@@ -917,7 +926,7 @@
       el.setAttribute('y', (c.y - ch / 2).toFixed(1));
       el.setAttribute('width', cw.toFixed(1));
       el.setAttribute('height', ch.toFixed(1));
-      el.setAttribute('fill', COLORS[0].fill);
+      el.setAttribute('fill', activeColors()[0].fill);
       el.setAttribute('opacity', '0.20');
       svg.appendChild(el);
     }
@@ -944,11 +953,17 @@
     const sq = Math.min(rect.width, rect.height) / 8;
     drawThreatArrow(ov.svg, ov.board, rect, lines[0]?.reply, sq);
     const taken = [];
+    const palette = activeColors();
+    const moveTag = (line) => {
+      if (line.type === 'mate') return `${line.value > 0 ? 'M' : '−M'}${Math.abs(line.value)}`;
+      if (Math.abs(line.value) >= 800) return `${line.value >= 0 ? '+' : '−'}${(Math.abs(line.value) / 100).toFixed(1)}`;
+      return `${winPercent(line)}%`;
+    };
     lines.slice(0, hintCount()).forEach((line, i) => {
       if (line.uci.length < 4) return;
-      const color = line.brilliant ? BRILLIANT_COLOR : COLORS[i];
+      const color = line.brilliant ? BRILLIANT_COLOR : palette[i];
       const tag = settings.showPercent
-        ? `${line.brilliant ? '!! ' : ''}${winPercent(line)}%`
+        ? `${line.brilliant ? '!! ' : ''}${moveTag(line)}`
         : (line.brilliant ? '!!' : '');
       addArrow(
         ov.svg,

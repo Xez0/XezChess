@@ -26,6 +26,10 @@
         <i class="wdl-l" id="wdlL"></i>
       </div>
       <div class="wdl-nums" id="wdlNums"></div>
+      <div class="live-foot">
+        <span class="live-pv" id="livePv"></span>
+        <button type="button" class="copy-fen" id="copyFen" data-i18n="copyFen">Salin FEN</button>
+      </div>
     </section>
 
     <label class="panel master">
@@ -101,6 +105,25 @@
             <button type="button" data-k="arrowStyle" data-v="8" aria-label="8: Tactical Chevron"><svg viewBox="0 0 28 14"><line x1="2" y1="7" x2="24" y2="7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="18.5,2.5 25,7 18.5,11.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
             <button type="button" data-k="arrowStyle" data-v="9" aria-label="9: Laser Target"><svg viewBox="0 0 28 14"><line x1="2" y1="7" x2="21" y2="7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="22.5" cy="7" r="3.8" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="22.5" cy="7" r="1.4" fill="currentColor"/></svg></button>
             <button type="button" data-k="arrowStyle" data-v="10" aria-label="10: Tapered Runcing"><svg viewBox="0 0 28 14"><polygon points="2,7 18,5.2 18,2.2 26,7 18,11.8 18,8.8" fill="currentColor"/></svg></button>
+          </div>
+        </div>
+
+        <div class="block">
+          <div class="block-head">
+            <b data-i18n="themeTitle">Warna panah</b>
+            <span class="hint" id="themeDesc">#FF6B3D</span>
+          </div>
+          <div class="color-well" id="colorWell" role="group" aria-label="Warna panah">
+            <button type="button" class="swatch-btn" data-color="#ff6b3d" aria-label="#FF6B3D" style="--sw:#ff6b3d"></button>
+            <button type="button" class="swatch-btn" data-color="#38bdf8" aria-label="#38BDF8" style="--sw:#38bdf8"></button>
+            <button type="button" class="swatch-btn" data-color="#34d399" aria-label="#34D399" style="--sw:#34d399"></button>
+            <button type="button" class="swatch-btn" data-color="#fbbf24" aria-label="#FBBF24" style="--sw:#fbbf24"></button>
+            <button type="button" class="swatch-btn" data-color="#a78bfa" aria-label="#A78CFA" style="--sw:#a78bfa"></button>
+            <button type="button" class="swatch-btn" data-color="#fb7185" aria-label="#FB7185" style="--sw:#fb7185"></button>
+            <button type="button" class="swatch-btn" data-color="#f4f4f5" aria-label="#F4F4F5" style="--sw:#f4f4f5"></button>
+            <label class="swatch-btn swatch-custom" id="customColorBtn" aria-label="Custom color">
+              <input type="color" id="arrowColor" value="#ff6b3d">
+            </label>
           </div>
         </div>
 
