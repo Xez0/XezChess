@@ -1086,5 +1086,9 @@
     }
   }, true);
 
+  window.addEventListener('pagehide', () => {
+    try { chrome.storage?.local?.remove('xcLive'); } catch { /* orphaned */ }
+  });
+
   initEngine();
 })();

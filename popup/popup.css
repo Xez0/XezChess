@@ -308,7 +308,17 @@ kbd {
   font-weight: 600;
   letter-spacing: 0.01em;
 }
+.foot-wm {
+  align-self: center;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  text-decoration: none;
+  opacity: 0.72;
+  transition: opacity 0.12s ease, color 0.12s ease;
+}
+.foot-wm:hover { opacity: 1; color: var(--text); text-decoration: underline; }
 
 @media (prefers-reduced-motion: reduce) {
-  .track, .track::after, .seg button, .reset-btn { transition: none; }
+  .track, .track::after, .seg button, .reset-btn, .foot-wm { transition: none; }
 }

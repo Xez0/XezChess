@@ -105,10 +105,13 @@
     return `${L.equal} (${live.eval})`;
   }
 
+  const BOARD_RE = /^https:\/\/www\.chess\.com\/(game\/|play\/(computer|online|arena)|analysis|game-review|puzzles)/;
+  let onBoardTab = true;
+
   function renderLive(live) {
     lastLive = live;
     const L = t();
-    const show = !!(state.enabled && live && live.eval);
+    const show = !!(onBoardTab && state.enabled && live && live.eval);
     $('liveBox').hidden = !show;
     if (!show) return;
     $('liveEval').textContent = describeEval(live);
@@ -126,11 +129,21 @@
     $('wdlNums').textContent = wdl ? `${acc}${L.white} ${wdl[0]}%  ·  ${L.draw} ${wdl[1]}%  ·  ${L.black} ${wdl[2]}%` : '';
   }
 
-  chrome.storage.local.get({ ...DEFAULTS, xcLive: null }, (stored) => {
-    state = { ...DEFAULTS, ...stored };
-    lastLive = stored.xcLive;
-    render();
-  });
+  const loadState = () => {
+    chrome.storage.local.get({ ...DEFAULTS, xcLive: null }, (stored) => {
+      state = { ...DEFAULTS, ...stored };
+      lastLive = stored.xcLive;
+      render();
+    });
+  };
+  if (chrome.tabs?.query) {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      onBoardTab = BOARD_RE.test(tabs?.[0]?.url || '');
+      loadState();
+    });
+  } else {
+    loadState();
+  }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     for (const k of Object.keys(DEFAULTS)) if (changes[k]) state[k] = changes[k].newValue;
