@@ -53,6 +53,7 @@
   let pendingFen = null;
   let pendingSince = 0;
   let lastMovedFen = null;
+  let moveRetries = 0;
   let autoTimer = null;
   let alertTimer = null;
   let lines = []; // [{ type: 'cp' | 'mate', value, uci, reply, wdl? }], best first
@@ -288,9 +289,7 @@
     }
     if (fen.startsWith('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1')) {
       worker.postMessage('ucinewgame');
-      gameScores = [];
-      currentOpening = '';
-      initialClockSec = null;
+      resetGameState(false);
     }
     const { depth, movetime } = MODES[settings.mode] || MODES.balanced;
     const placement = (fen || '').split(' ')[0];
@@ -353,7 +352,7 @@
   }
 
   function checkBlunder() {
-    if (isAnalysisPage()) return '';
+    if (isAnalysisPage() || isPuzzlePage()) return '';
     const board = findBoard();
     if (!board || !lastFen || !lines.length) return '';
     const myTurn = isMyTurn(board, lastFen);
@@ -402,6 +401,30 @@
     return true;
   }
 
+  function applyUci(grid, uci) {
+    const fc = uci.charCodeAt(0) - 97, fr = 8 - Number(uci[1]);
+    const tc = uci.charCodeAt(2) - 97, tr = 8 - Number(uci[3]);
+    const ch = grid[fr]?.[fc];
+    if (!ch) return null;
+    const moverWhite = ch === ch.toUpperCase();
+    const lo = ch.toLowerCase();
+    const isCastle = lo === 'k' && Math.abs(tc - fc) === 2;
+    const isEp = lo === 'p' && fc !== tc && !grid[tr][tc];
+    const isCap = Boolean(grid[tr][tc]) || isEp;
+    if (isEp) grid[fr][tc] = '';
+    grid[tr][tc] = uci[4] ? (moverWhite ? uci[4].toUpperCase() : uci[4].toLowerCase()) : ch;
+    grid[fr][fc] = '';
+    let rookTo = null;
+    if (isCastle) {
+      const rf = tc > fc ? 7 : 0;
+      const rt = tc > fc ? 5 : 3;
+      grid[fr][rt] = grid[fr][rf];
+      grid[fr][rf] = '';
+      rookTo = [fr, rt];
+    }
+    return { ch, moverWhite, lo, fr, fc, tr, tc, isCastle, isEp, isCap, rookTo };
+  }
+
   function extractPvItems(fen, uciList) {
     const grid = parseBoard(fen);
     return uciList.map((m) => {
@@ -414,43 +437,36 @@
       if (!ch) return { p: 'P', m: fallback };
       const moverWhite = ch === ch.toUpperCase();
       const lo = ch.toLowerCase();
-      const isCastle = lo === 'k' && Math.abs(tc - fc) === 2;
-      const isEp = lo === 'p' && fc !== tc && !grid[tr][tc];
-      const isCap = Boolean(grid[tr][tc]) || isEp;
 
-      // Disambiguate when another identical piece can also reach (tr, tc).
+      // Disambiguate when another unpinned identical piece can also reach (tr, tc).
       let dis = '';
       if (lo !== 'p' && lo !== 'k') {
         const peers = [];
         for (let r = 0; r < 8; r++) {
           for (let c = 0; c < 8; c++) {
             if ((r !== fr || c !== fc) && grid[r][c] === ch && pieceAttacksSq(grid, r, c, tr, tc)) {
-              peers.push([r, c]);
+              const test = grid.map((row) => row.slice());
+              test[tr][tc] = ch;
+              test[r][c] = '';
+              const mk = findKing(test, moverWhite);
+              if (!mk || !isSquareAttacked(test, mk[0], mk[1], !moverWhite)) peers.push([r, c]);
             }
           }
         }
         if (peers.length) {
-          dis = peers.some(([, c]) => c === fc) ? m[1] : m[0];
+          const sameFile = peers.some(([, c]) => c === fc);
+          const sameRank = peers.some(([r]) => r === fr);
+          dis = sameFile && sameRank ? m.slice(0, 2) : sameFile ? m[1] : m[0];
         }
       }
 
-      // Apply move (including castling rook and en passant pawn)
-      if (isEp) grid[fr][tc] = '';
-      grid[tr][tc] = m[4] ? (moverWhite ? m[4].toUpperCase() : m[4].toLowerCase()) : ch;
-      grid[fr][fc] = '';
-      if (isCastle) {
-        const rf = tc > fc ? 7 : 0;
-        const rt = tc > fc ? 5 : 3;
-        grid[fr][rt] = grid[fr][rf];
-        grid[fr][rf] = '';
-      }
-
+      const mv = applyUci(grid, m);
       const ek = findKing(grid, !moverWhite);
       const chk = ek && isSquareAttacked(grid, ek[0], ek[1], moverWhite) ? '+' : '';
       const promo = m[4] ? `=${m[4].toUpperCase()}` : '';
-      if (isCastle) return { p: '', m: `${tc > fc ? 'O-O' : 'O-O-O'}${chk}` };
-      if (lo === 'p') return { p: ch, m: `${isCap ? `${m[0]}x` : ''}${dest}${promo}${chk}` };
-      return { p: ch, m: `${dis}${isCap ? 'x' : ''}${dest}${chk}` };
+      if (mv.isCastle) return { p: '', m: `${tc > fc ? 'O-O' : 'O-O-O'}${chk}` };
+      if (lo === 'p') return { p: ch, m: `${mv.isCap ? `${m[0]}x` : ''}${dest}${promo}${chk}` };
+      return { p: ch, m: `${dis}${mv.isCap ? 'x' : ''}${dest}${chk}` };
     });
   }
 
@@ -465,7 +481,7 @@
       const dp = Math.round(d / 10);
       wdl = [wp, dp, Math.max(0, 100 - wp - dp)];
     }
-    const isPuzzle = /\/puzzles(\/|$)/.test(location.pathname);
+    const isPuzzle = isPuzzlePage();
     const placement = lastFen.split(' ')[0];
     if (!isPuzzle && ECO[placement]) currentOpening = ECO[placement];
     const pct = sign === 1 ? winPercent(l) : 100 - winPercent(l);
@@ -474,7 +490,7 @@
     const best = pvItems[0]?.m || `${l.uci.slice(0, 2)}→${l.uci.slice(2, 4)}`;
     const bestPiece = pvItems[0]?.p || '';
     const accuracy = gameScores.length ? Math.round(gameScores.reduce((a, b) => a + b, 0) / gameScores.length) : null;
-    const tactic = detectTactic(lastFen, l.uci);
+    const tactic = (l.type === 'mate' && Math.abs(l.value) === 1) ? '' : detectTactic(lastFen, l.uci);
     try {
       chrome.storage?.local?.set({
         xcLive: {
@@ -510,6 +526,7 @@
   const cls = (name) => `xc-${name}`;
 
   const isAnalysisPage = () => /\/(analysis|game-review)(\/|$)/.test(location.pathname);
+  const isPuzzlePage = () => /\/puzzles(\/|$)/.test(location.pathname);
   const isBoardPage = () => /\/(game\/|play\/(computer|online|arena)|analysis|game-review|puzzles)/.test(location.pathname);
 
   function ensureOverlay() {
@@ -848,8 +865,7 @@
     const capVal = grid[tr][tc] ? PIECE_VAL[grid[tr][tc].toLowerCase()] || 0 : 0;
     if (capVal >= mVal) return false;
     const next = grid.map((row) => row.slice());
-    next[tr][tc] = mover;
-    next[fr][fc] = '';
+    applyUci(next, uci);
     const enemyIsWhite = sideToMove(fen) === 'b';
     if (!isSquareAttacked(next, tr, tc, enemyIsWhite)) return false;
     return !isSquareAttacked(next, tr, tc, !enemyIsWhite) || capVal === 0;
@@ -864,19 +880,25 @@
     const mover = grid[fr][fc];
     if (!mover) return '';
     const moverWhite = mover === mover.toUpperCase();
-    const lo = mover.toLowerCase();
-    const mVal = PIECE_VAL[lo] || 1;
     const next = grid.map((r) => r.slice());
-    next[tr][tc] = uci[4] ? (moverWhite ? uci[4].toUpperCase() : uci[4].toLowerCase()) : mover;
-    next[fr][fc] = '';
+    const mv = applyUci(next, uci);
+    const lo = (uci[4] || mover).toLowerCase();
+    const mVal = PIECE_VAL[lo] || 1;
 
-    // 0. Double check & discovered check
+    // 0. Double check & discovered check (evaluate on `next` without unblocking batteries)
     const ek = findKing(next, !moverWhite);
     if (ek && isSquareAttacked(next, ek[0], ek[1], moverWhite)) {
-      const direct = pieceAttacksSq(next, tr, tc, ek[0], ek[1]);
-      const withoutMover = next.map((r) => r.slice());
-      withoutMover[tr][tc] = '';
-      const other = isSquareAttacked(withoutMover, ek[0], ek[1], moverWhite);
+      const rt = mv?.rookTo;
+      const direct = pieceAttacksSq(next, tr, tc, ek[0], ek[1]) ||
+        (rt ? pieceAttacksSq(next, rt[0], rt[1], ek[0], ek[1]) : false);
+      let other = false;
+      for (let r = 0; r < 8 && !other; r++) {
+        for (let c = 0; c < 8 && !other; c++) {
+          if ((r === tr && c === tc) || (rt && r === rt[0] && c === rt[1])) continue;
+          const p = next[r][c];
+          if (p && (p === p.toUpperCase()) === moverWhite && pieceAttacksSq(next, r, c, ek[0], ek[1])) other = true;
+        }
+      }
       if (direct && other) return 'doubleCheck';
       if (!direct && other) return 'discovered';
     }
@@ -904,7 +926,7 @@
           if (eVal > mVal || (eVal >= 3 && !isSquareAttacked(next, nr, nc, !moverWhite))) attacked.push(firstEnemy);
         } else {
           if (eVal >= 5 && eVal > firstEnemy.val) return 'pin';
-          if (firstEnemy.val >= 5 && firstEnemy.val > eVal) return 'skewer';
+          if (firstEnemy.val >= 5 && eVal >= 3 && firstEnemy.val > eVal) return 'skewer';
           break;
         }
         if (maxK === 1) break;
@@ -968,13 +990,16 @@
 
   window.addEventListener('message', (e) => {
     if (e.source !== window || e.data?.t !== `${evtPrefix}-move-result`) return;
-    const { ok, fen } = e.data.d || {};
+    const { ok, fen, stale } = e.data.d || {};
     if (ok && fen) {
       lastMovedFen = fen;
+      moveRetries = 0;
       return;
     }
-    // Move was rejected (e.g. game modal still open): retry once the board is ready.
+    if (stale) return;
+    // Move was rejected (e.g. game modal still open): retry up to twice on the same position.
     if (lastMovedFen === fen) lastMovedFen = null;
+    if (++moveRetries > 2) return;
     if (settings.enabled && settings.autoMove && fen && fen === lastFen) {
       clearTimeout(autoTimer);
       autoTimer = setTimeout(scheduleAutoMove, 1000);
@@ -1126,19 +1151,26 @@
     return Math.round(POLL_MS * jitter);
   }
 
+  function resetGameState(clearBoard = false) {
+    if (clearBoard) {
+      lastFen = null;
+      pendingFen = null;
+      lastMovedFen = null;
+    }
+    moveRetries = 0;
+    lastPlayerBest = null;
+    gameScores = [];
+    currentOpening = '';
+    initialClockSec = null;
+    blunderText = '';
+  }
+
   function pollTick() {
     try {
       if (!settings.enabled) return;
       if (location.href !== lastHref) {
         lastHref = location.href;
-        lastFen = null;
-        pendingFen = null;
-        lastMovedFen = null;
-        lastPlayerBest = null;
-        gameScores = [];
-        currentOpening = '';
-        initialClockSec = null;
-        blunderText = '';
+        resetGameState(true);
       }
       if (!isBoardPage() || !findBoard()) {
         if (lastFen || lines.length) {
@@ -1160,6 +1192,7 @@
       }
       if (Date.now() - pendingSince < SETTLE_MS) return;
       lastFen = fen;
+      moveRetries = 0;
       if (lastMovedFen !== fen) lastMovedFen = null;
       if (!ready) {
         setStatus(isEn() ? 'Preparing engine…' : 'Engine menyiapkan diri…');
@@ -1200,10 +1233,7 @@
     if (!settings.enabled || !settings.autoMove) clearTimeout(autoTimer);
     if (!settings.enabled) {
       lines = [];
-      lastPlayerBest = null;
-      gameScores = [];
-      currentOpening = '';
-      blunderText = '';
+      resetGameState(false);
       try { chrome.storage?.local?.remove('xcLive'); } catch { /* orphaned */ }
     }
     draw();
@@ -1214,13 +1244,7 @@
   document.addEventListener('click', (e) => {
     const btn = e.target.closest?.('button, a');
     if (btn && /\b(play|start|new game|rematch|main lagi|baru|tanding ulang)\b/i.test(btn.textContent || '')) {
-      lastFen = null;
-      pendingFen = null;
-      lastMovedFen = null;
-      lastPlayerBest = null;
-      gameScores = [];
-      currentOpening = '';
-      blunderText = '';
+      resetGameState(true);
     }
   }, true);
 

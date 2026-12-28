@@ -113,7 +113,7 @@
     upEl.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: pt.x, clientY: pt.y, button: 0 }));
   }
 
-  async function humanPointerMove(board, detail) {
+  async function humanPointerMove(board, detail, isFresh) {
     const touch = isTouchDevice();
     const a = sqPoint(board, detail.from);
     const b = sqPoint(board, detail.to);
@@ -124,11 +124,13 @@
       }
       await sleep(rand(110, 230));
       lastCursor = h;
+      if (!isFresh()) return false;
     }
     if (!touch && lastCursor && Math.hypot(a.x - lastCursor.x, a.y - lastCursor.y) > 18) {
       await moveArc(lastCursor, a, 0, false);
       await sleep(rand(28, 72));
     }
+    if (!isFresh()) return false;
     if (Math.random() < sessionClickBias) {
       await clickSq(board, a, touch);
       if (touch) {
@@ -138,6 +140,7 @@
         await moveArc(a, b, 0, false);
         await sleep(rand(20, 50));
       }
+      if (!isFresh()) return false;
       await clickSq(board, b, touch);
     } else {
       const t1 = document.elementFromPoint(a.x, a.y) || board;
@@ -160,6 +163,7 @@
       await moveArc(b, drift, 0, false);
       lastCursor = drift;
     }
+    return true;
   }
 
   async function pickPromotion(board, promo, touch) {
@@ -178,26 +182,36 @@
     const board = getBoard();
     const game = board?.game;
     let ok = false;
+    let stale = false;
+    const fenMatch = (cur) => !detail.fen || !cur || cur.split(' ')[0] === detail.fen.split(' ')[0];
     if (game && typeof game.move === 'function' && isBoardOpen(board)) {
-      moving = true;
       const before = game.getFEN?.();
-      try {
-        await humanPointerMove(board, detail);
-        await sleep(detail.promotion ? rand(85, 160) : 55);
-        if (detail.promotion && game.getFEN?.() === before) {
-          await pickPromotion(board, detail.promotion, isTouchDevice());
-          await sleep(50);
+      if (!fenMatch(before)) {
+        stale = true;
+      } else {
+        moving = true;
+        try {
+          const ran = await humanPointerMove(board, detail, () => fenMatch(game.getFEN?.()));
+          if (!ran) {
+            stale = true;
+          } else {
+            await sleep(detail.promotion ? rand(85, 160) : 55);
+            if (detail.promotion && game.getFEN?.() === before) {
+              await pickPromotion(board, detail.promotion, isTouchDevice());
+              await sleep(50);
+            }
+            ok = game.getFEN?.() !== before;
+            if (!ok && fenMatch(game.getFEN?.()) && (detail.promotion || isBoardOpen(board))) {
+              const res = game.move({ from: detail.from, to: detail.to, ...(detail.promotion ? { promotion: detail.promotion } : {}), animate: true });
+              ok = Boolean(res) && game.getFEN?.() !== before;
+            }
+          }
+        } catch { /* ignore illegal or stale move */ } finally {
+          moving = false;
         }
-        ok = game.getFEN?.() !== before;
-        if (!ok && (detail.promotion || isBoardOpen(board))) {
-          const res = game.move({ from: detail.from, to: detail.to, ...(detail.promotion ? { promotion: detail.promotion } : {}), animate: true });
-          ok = Boolean(res) && game.getFEN?.() !== before;
-        }
-      } catch { /* ignore illegal or stale move */ } finally {
-        moving = false;
       }
     }
     syncState();
-    window.postMessage({ t: `${getEVT()}-move-result`, d: { ok, fen: detail.fen } }, '*');
+    window.postMessage({ t: `${getEVT()}-move-result`, d: { ok, fen: detail.fen, stale } }, '*');
   }
 })();
