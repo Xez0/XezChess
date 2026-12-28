@@ -1,7 +1,7 @@
 globalThis.XEZ_DEFAULTS = {
   enabled: true,
   autoMove: false,
-  autoDelay: 'natural', // 'fast' (300-600ms) | 'natural' (800-1800ms)
+  autoDelay: 'natural', // 'fast' (300-900ms) | 'natural' (800-2600ms)
   ponder: true,
   blunderAlert: true,
   brilliant: true,
@@ -10,7 +10,6 @@ globalThis.XEZ_DEFAULTS = {
   showPercent: true,
   knightL: true,
   openingBook: true,
-  tablebase: true,
   arrowStyle: '1', // '1'..'10'
   maxHints: 5,
   mode: 'balanced',

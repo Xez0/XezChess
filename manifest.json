@@ -10,19 +10,19 @@
   "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
   "action": {
     "default_title": "XezChess",
-    "default_popup": "popup/popup.html",
+    "default_popup": "ui/panel.html",
     "default_icon": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
   },
   "content_scripts": [
     {
       "matches": ["https://www.chess.com/*"],
-      "js": ["defaults.js", "eco.js", "content.js"],
-      "css": ["content.css"],
+      "js": ["src/config.js", "src/openings.js", "src/advisor.js"],
+      "css": ["src/overlay.css"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://www.chess.com/*"],
-      "js": ["page.js"],
+      "js": ["src/bridge.js"],
       "world": "MAIN",
       "run_at": "document_idle"
     }

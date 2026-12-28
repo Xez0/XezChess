@@ -44,16 +44,16 @@ A Manifest V3 Chrome extension for `chess.com` that brings local **Stockfish 19 
 | File / Folder | Responsibility |
 |---|---|
 | `manifest.json` | Manifest V3 config, `storage` permission, and `web_accessible_resources` |
-| `defaults.js` | Default settings and browser language detection (`id` / `en`) |
-| `eco.js` | Offline database of 3,863 ECO openings and 561 weighted book positions |
-| `page.js` | MAIN-world script for FEN/color sync and human-like mouse/touch input simulation |
-| `content.js` | Stockfish WASM worker orchestration, adaptive search, tactic/blunder detection, and SVG rendering |
-| `content.css` | Board overlay styles and dark-theme eval bar restyling |
-| `popup/` | Dark popup UI, SVG arrow style previews, live eval card, and language switcher |
+| `src/config.js` | Default settings and browser language detection (`id` / `en`) |
+| `src/openings.js` | Offline database of 3,863 ECO openings and 561 weighted book positions |
+| `src/bridge.js` | MAIN-world script for FEN/color sync and human-like mouse/touch input simulation |
+| `src/advisor.js` | Stockfish WASM worker orchestration, adaptive search, tactic/blunder detection, and SVG rendering |
+| `src/overlay.css` | Board overlay styles and dark-theme eval bar restyling |
+| `ui/` | Dark popup panel (`panel.html`, `panel.css`, `panel.js`, `hero.jpg`), SVG previews, and language switcher |
 | `_locales/` | Extension metadata localization (`id` and `en`) |
 | `icons/` | Extension icons (`16`, `48`, `128` px) |
 | `engine/` | Bundled `stockfish.js` and `stockfish.wasm` binaries |
-| `test.js` | Local unit test suite (`node test.js`) |
+| `tests/advisor.test.js` | Local unit test suite (`node tests/advisor.test.js`) |
 
 No persistent background service worker is used; scripts are injected solely on `https://www.chess.com/*`.
 

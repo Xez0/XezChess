@@ -2,8 +2,10 @@ const assert = require('assert');
 const fs = require('fs');
 const vm = require('vm');
 
-require('./defaults.js');
-require('./eco.js');
+const path = require('path');
+
+require('../src/config.js');
+require('../src/openings.js');
 
 const fakeBoard = { dataset: { xcPlayAs: 'w' }, classList: { contains: () => false }, querySelectorAll: () => [], getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }), style: {} };
 const sandbox = {
@@ -20,7 +22,7 @@ const sandbox = {
   clearTimeout: () => {}
 };
 
-const src = fs.readFileSync('content.js', 'utf8').replace(/\r?\n  initEngine\(\);/, '\n  return { winPercent, evalLabel, checkBlunder, isSacrifice, rankLines, hintCount, pickBookMove, detectTactic, setState: (f, ls, s) => { lastFen = f; lines = ls; if (s) Object.assign(settings, s); } };');
+const src = fs.readFileSync(path.join(__dirname, '../src/advisor.js'), 'utf8').replace(/\r?\n  initEngine\(\);/, '\n  return { winPercent, evalLabel, checkBlunder, isSacrifice, rankLines, hintCount, pickBookMove, detectTactic, setState: (f, ls, s) => { lastFen = f; lines = ls; if (s) Object.assign(settings, s); } };');
 const T = vm.runInNewContext(src, sandbox);
 
 // 1. winPercent keeps non-mate moves distinct (<100%)

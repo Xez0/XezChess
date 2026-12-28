@@ -2,6 +2,12 @@
 (() => {
   'use strict';
 
+  // Random event/attribute prefix shared with content.js via documentElement dataset.
+  // Resolved lazily so injection order between isolated and MAIN worlds cannot race.
+  const getEVT = () => (document.documentElement?.getAttribute('data-board-key') || 'x0').replace(/[^a-z0-9]/gi, '');
+  const getFenKey = () => `${getEVT()}F`;
+  const getColorKey = () => `${getEVT()}C`;
+
   const getBoard = () => document.querySelector('wc-chess-board') || document.querySelector('#board');
   const rand = (lo, hi) => lo + Math.random() * (hi - lo);
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -20,12 +26,17 @@
     if (!b) return;
     const pa = g?.getPlayingAs?.();
     const col = pa === 1 || pa === 'w' ? 'w' : pa === 2 || pa === 'b' ? 'b' : '';
-    if (b.dataset.xcPlayAs !== col) b.dataset.xcPlayAs = col;
+    if (b.dataset[getColorKey()] !== col) b.dataset[getColorKey()] = col;
     const fen = g?.getFEN?.() || g?.getFen?.() || '';
-    if (fen && fen.split(' ')[0].split('/').length === 8 && b.dataset.xcFen !== fen) b.dataset.xcFen = fen;
+    if (fen && fen.split(' ')[0].split('/').length === 8 && b.dataset[getFenKey()] !== fen) b.dataset[getFenKey()] = fen;
   }
 
-  window.addEventListener('xezchess-ping', syncState);
+  window.addEventListener('message', (e) => {
+    if (e.source !== window) return;
+    const data = e.data;
+    if (data === `${getEVT()}-ping`) syncState();
+    else if (data && typeof data === 'object' && data.t === `${getEVT()}-move`) handleMove(data.d);
+  });
 
   function sqPoint(board, sq) {
     const r = board.getBoundingClientRect();
@@ -119,7 +130,7 @@
   async function pickPromotion(board, promo, touch) {
     const win = board.querySelector('.promotion-window') || document.querySelector('.promotion-window');
     if (!win) return;
-    const col = board.dataset.xcPlayAs === 'b' ? 'b' : 'w';
+    const col = board.dataset[getColorKey()] === 'b' ? 'b' : 'w';
     const pieceEl = win.querySelector(`.promotion-piece.${col}${promo}, [data-piece="${col}${promo}"], .${col}${promo}`);
     if (!pieceEl) return;
     const pr = pieceEl.getBoundingClientRect();
@@ -127,24 +138,24 @@
     await clickSq(board, { x: pr.left + pr.width * rand(0.35, 0.65), y: pr.top + pr.height * rand(0.35, 0.65) }, touch);
   }
 
-  window.addEventListener('xezchess-move', async (e) => {
-    if (moving) return;
+  async function handleMove(detail) {
+    if (moving || !detail) return;
     const board = getBoard();
     const game = board?.game;
     let ok = false;
-    if (game && typeof game.move === 'function' && e.detail && isBoardOpen(board)) {
+    if (game && typeof game.move === 'function' && isBoardOpen(board)) {
       moving = true;
       const before = game.getFEN?.();
       try {
-        await humanPointerMove(board, e.detail.from, e.detail.to);
-        await sleep(e.detail.promotion ? rand(85, 160) : 55);
-        if (e.detail.promotion && game.getFEN?.() === before) {
-          await pickPromotion(board, e.detail.promotion, isTouchDevice());
+        await humanPointerMove(board, detail.from, detail.to);
+        await sleep(detail.promotion ? rand(85, 160) : 55);
+        if (detail.promotion && game.getFEN?.() === before) {
+          await pickPromotion(board, detail.promotion, isTouchDevice());
           await sleep(50);
         }
         ok = game.getFEN?.() !== before;
-        if (!ok && (e.detail.promotion || isBoardOpen(board))) {
-          const res = game.move({ ...e.detail, animate: true, userGenerated: true });
+        if (!ok && (detail.promotion || isBoardOpen(board))) {
+          const res = game.move({ from: detail.from, to: detail.to, ...(detail.promotion ? { promotion: detail.promotion } : {}), animate: true });
           ok = Boolean(res) && game.getFEN?.() !== before;
         }
       } catch { /* ignore illegal or stale move */ } finally {
@@ -152,6 +163,6 @@
       }
     }
     syncState();
-    window.dispatchEvent(new CustomEvent('xezchess-move-result', { detail: { ok, fen: e.detail?.fen } }));
-  });
+    window.postMessage({ t: `${getEVT()}-move-result`, d: { ok, fen: detail.fen } }, '*');
+  }
 })();

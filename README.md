@@ -44,16 +44,16 @@ Ekstensi Chrome (Manifest V3) untuk `chess.com` yang menghadirkan asisten analis
 | Berkas / Folder | Peran |
 |---|---|
 | `manifest.json` | Konfigurasi Manifest V3, izin `storage`, dan `web_accessible_resources` |
-| `defaults.js` | Nilai awal pengaturan dan deteksi bahasa browser (`id` / `en`) |
-| `eco.js` | Basis data offline 3.863 pembukaan ECO dan 561 posisi *opening book* |
-| `page.js` | Skrip *MAIN world* untuk sinkronisasi FEN/warna dan simulasi input mouse/touch |
-| `content.js` | Orkestrasi Stockfish WASM, analisis adaptif, detektor taktik/blunder, dan render SVG |
-| `content.css` | Gaya overlay papan dan penyesuaian tema gelap eval bar `chess.com` |
-| `popup/` | Antarmuka popup gelap, preview SVG gaya panah, kartu evaluasi live, dan pemilih bahasa |
+| `src/config.js` | Nilai awal pengaturan dan deteksi bahasa browser (`id` / `en`) |
+| `src/openings.js` | Basis data offline 3.863 pembukaan ECO dan 561 posisi *opening book* |
+| `src/bridge.js` | Skrip *MAIN world* untuk sinkronisasi FEN/warna dan simulasi input mouse/touch |
+| `src/advisor.js` | Orkestrasi Stockfish WASM, analisis adaptif, detektor taktik/blunder, dan render SVG |
+| `src/overlay.css` | Gaya overlay papan dan penyesuaian tema gelap eval bar `chess.com` |
+| `ui/` | Antarmuka panel popup gelap (`panel.html`, `panel.css`, `panel.js`, `hero.jpg`) |
 | `_locales/` | Terjemahan metadata ekstensi (`id` dan `en`) |
 | `icons/` | Aset ikon ekstensi (`16`, `48`, `128` px) |
 | `engine/` | Biner lokal `stockfish.js` dan `stockfish.wasm` |
-| `test.js` | Pengujian unit lokal (`node test.js`) |
+| `tests/advisor.test.js` | Pengujian unit lokal (`node tests/advisor.test.js`) |
 
 Ekstensi ini tidak menggunakan *background service worker* yang berjalan terus-menerus dan hanya aktif pada domain `https://www.chess.com/*`.
 
