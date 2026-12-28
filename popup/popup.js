@@ -107,8 +107,9 @@
     $('liveEval').textContent = describeEval(live);
     const rightEl = $('liveEco');
     const isBril = !live.opening && !!live.brilliant;
-    rightEl.className = `live-eco ${isBril ? 'bril' : ''}`;
-    const tTag = (!live.opening && live.tactic && L.tactic[live.tactic]) ? `${L.tactic[live.tactic]} · ` : '';
+    const isTactic = !live.opening && !isBril && !!(live.tactic && L.tactic[live.tactic]);
+    rightEl.className = `live-eco${isBril ? ' bril' : isTactic ? ' tactic' : ''}`;
+    const tTag = isTactic ? `${L.tactic[live.tactic]} · ` : '';
     rightEl.textContent = live.opening || (live.best ? `${live.brilliant ? '!! ' : tTag || L.bestPrefix}${live.best}` : '');
     const wdl = live.wdl;
     $('wdlW').style.width = wdl ? `${wdl[0]}%` : '0%';

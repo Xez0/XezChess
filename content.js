@@ -936,6 +936,7 @@
     ov.svg.setAttribute('viewBox', `0 0 ${Math.max(1, rect.width)} ${Math.max(1, rect.height)}`);
     ov.svg.replaceChildren();
     ov.note.textContent = settings.enabled ? (blunderText || status) : '';
+    ov.note.dataset.kind = blunderText ? (/blunder/i.test(blunderText) ? 'blunder' : 'mistake') : '';
 
     if (!settings.enabled || !lines.length) return;
     drawSquareHighlights(ov.svg, ov.board, rect, lines[0]?.uci);
