@@ -133,4 +133,51 @@ sendRes({ ok: false, fen: retryFen });
 sendRes({ ok: false, fen: retryFen });
 sendRes({ ok: false, fen: retryFen });
 assert.strictEqual(scheduledTimers, 2);
-console.log('ALL_TESTS_PASSED');
+
+// 7. bridge.js aborts without clicking or calling game.move when FEN is already stale
+(async () => {
+  let posted = null;
+  let clicks = 0;
+  const bListeners = [];
+  const bBoard = {
+    dataset: {},
+    classList: { contains: () => false },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 400, height: 400 }),
+    contains: () => true,
+    game: {
+      getPlayingAs: () => 1,
+      getFEN: () => '4k3/8/8/8/4P3/8/8/4K3 b - - 0 1',
+      move: () => { clicks++; return true; }
+    }
+  };
+  const bCtx = {
+    window: null,
+    document: {
+      documentElement: { getAttribute: () => 'x1' },
+      querySelector: () => bBoard,
+      elementFromPoint: () => ({ dispatchEvent: () => { clicks++; } }),
+      dispatchEvent: () => {}
+    },
+    navigator: { maxTouchPoints: 0 },
+    PointerEvent: class {},
+    MouseEvent: class {},
+    setTimeout,
+    clearTimeout
+  };
+  bCtx.window = {
+    addEventListener: (ev, fn) => { if (ev === 'message') bListeners.push(fn); },
+    postMessage: (d) => { posted = d; },
+    matchMedia: () => ({ matches: false })
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../src/bridge.js'), 'utf8'), bCtx);
+  bListeners.forEach((fn) => fn({
+    source: bCtx.window,
+    data: { t: 'x1-move', d: { from: 'e2', to: 'e4', fen: '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1' } }
+  }));
+  await new Promise((r) => setTimeout(r, 20));
+  assert.strictEqual(clicks, 0);
+  assert.strictEqual(posted?.t, 'x1-move-result');
+  assert.strictEqual(posted?.d?.ok, false);
+  assert.strictEqual(posted?.d?.stale, true);
+  console.log('ALL_TESTS_PASSED');
+})().catch((err) => { console.error(err); process.exit(1); });
