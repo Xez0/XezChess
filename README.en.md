@@ -76,15 +76,13 @@ Automatically detects **mouse** (PC/laptop) vs **touch** (phone/tablet) input, m
 | Browser | Status | Official Link |
 | :--- | :--- | :--- |
 | **Lemur Browser** ⭐ | Active (`.zip` / Web Store) | [Google Play](https://play.google.com/store/apps/details?id=com.lemurbrowser.exts) |
-| **Mises Browser** ⭐ | Active (`.zip` / Full MV3) | [Google Play](https://play.google.com/store/apps/details?id=site.mises.browser) · [GitHub](https://github.com/mises-id/mises-browser-core) |
-| **Quetta Browser** ⭐ | Active (Web Store / Edge) | [Google Play](https://play.google.com/store/apps/details?id=net.quetta.browser) · [Website](https://www.quetta.com/) |
+| **Mises Browser** ⭐ | Active (`.zip` / Full MV3) | [GitHub](https://github.com/mises-id/mises-browser-core) |
+| **Quetta Browser** ⭐ | Active (Web Store / Edge) | [Google Play](https://play.google.com/store/apps/details?id=net.quetta.browser) |
 | **Ultimatum Browser** ⭐ | Open-source (WebExtensions) | [GitHub](https://github.com/gonzazoid/Ultimatum) |
-| **Kiwi Browser** | Legacy / Archived (`.zip`) | [GitHub](https://github.com/kiwibrowser/src.next) · [Google Play](https://play.google.com/store/apps/details?id=com.kiwibrowser.browser) |
+| **Kiwi Browser** | Legacy / Archived (`.zip`) | [GitHub](https://github.com/kiwibrowser/src.next) |
 | **Microsoft Edge** | Official (curated extension catalog) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx) |
 | **Edge Canary** | Experimental (`edge://flags` / `.crx`) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary) |
 | **Yandex Browser** | Limited (build-dependent) | [Google Play](https://play.google.com/store/apps/details?id=com.yandex.browser) · [GitHub](https://github.com/yandex/browser-extensions) |
-| **Orion Browser** | Kagi Mobile (Chrome/Firefox) | [Google Play](https://play.google.com/store/apps/details?id=com.kagi.orion) |
-| **Flow Browser** | Limited | [Google Play](https://play.google.com/store/apps/details?id=com.multibox.flow) |
 
 > *Note on **Firefox for Android**:* Firefox uses the Gecko engine with `.xpi` add-ons (addons.mozilla.org) and cannot directly load Chrome MV3 `.zip` packages via *Load unpacked* like the Chromium browsers above.
 
