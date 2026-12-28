@@ -71,7 +71,21 @@ Automatically detects **mouse** (PC/laptop) vs **touch** (phone/tablet) input, m
 > [!IMPORTANT]
 > Stock Chrome on Android and iOS browsers **do not support** Chrome MV3 extensions. On Android, use a Chromium browser with extension support such as **Kiwi Browser**, **Mises Browser**, or **Lemur Browser**.
 
-1. Install **Kiwi Browser**, **Mises Browser**, or **Lemur Browser** on your Android phone.
+1. Install one of the Android browsers that support Chrome MV3 extensions:
+
+| Browser | Status | Official Link |
+| :--- | :--- | :--- |
+| **Lemur Browser** ⭐ | Active (`.zip` / Web Store) | [Google Play](https://play.google.com/store/apps/details?id=com.lemurbrowser.exts) |
+| **Mises Browser** ⭐ | Active (`.zip` / Full MV3) | [Google Play](https://play.google.com/store/apps/details?id=site.mises.browser) · [GitHub](https://github.com/mises-id/mises-browser-core) |
+| **Quetta Browser** ⭐ | Active (Web Store / Edge) | [Google Play](https://play.google.com/store/apps/details?id=net.quetta.browser) · [Website](https://www.quetta.com/) |
+| **Ultimatum Browser** ⭐ | Open-source (WebExtensions) | [GitHub](https://github.com/gonzazoid/Ultimatum) |
+| **Kiwi Browser** | Legacy / Archived (`.zip`) | [GitHub](https://github.com/kiwibrowser/src.next) · [Google Play](https://play.google.com/store/apps/details?id=com.kiwibrowser.browser) |
+| **Edge Canary** | Experimental (`edge://flags`) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary) |
+| **Yandex Browser** | Limited (build-dependent) | [Google Play](https://play.google.com/store/apps/details?id=com.yandex.browser) · [GitHub](https://github.com/yandex/browser-extensions) |
+| **Orion Browser** | Kagi Mobile (Chrome/Firefox) | [Google Play](https://play.google.com/store/apps/details?id=com.kagi.orion) |
+| **Flow Browser** | Limited | [Google Play](https://play.google.com/store/apps/details?id=com.multibox.flow) |
+| **Mask Browser** | APK Archive only | — |
+
 2. Download **`XezChess-v1.0.0.zip`** from the [Releases](https://github.com/Xez0/XezChess/releases/latest) page *(saved in your `Downloads` folder)*.
 3. Open the browser menu (⋮) → **Extensions**.
 4. Enable **Developer mode** at the top of the Extensions page.

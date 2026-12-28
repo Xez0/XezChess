@@ -71,7 +71,21 @@ Otomatis mendeteksi input **mouse** (laptop/PC) atau **sentuhan** (HP/tablet), m
 > [!IMPORTANT]
 > Chrome bawaan Android dan browser iPhone/iOS **tidak mendukung** ekstensi Chrome MV3. Di Android, gunakan browser berbasis Chromium yang mendukung ekstensi desktop seperti **Kiwi Browser**, **Mises Browser**, atau **Lemur Browser**.
 
-1. Pasang **Kiwi Browser** / **Mises Browser** / **Lemur Browser** di HP Android.
+1. Pasang salah satu browser Android yang mendukung ekstensi Chrome MV3:
+
+| Browser | Status | Link Resmi |
+| :--- | :--- | :--- |
+| **Lemur Browser** ⭐ | Aktif (`.zip` / Web Store) | [Google Play](https://play.google.com/store/apps/details?id=com.lemurbrowser.exts) |
+| **Mises Browser** ⭐ | Aktif (`.zip` / MV3 penuh) | [Google Play](https://play.google.com/store/apps/details?id=site.mises.browser) · [GitHub](https://github.com/mises-id/mises-browser-core) |
+| **Quetta Browser** ⭐ | Aktif (Web Store / Edge) | [Google Play](https://play.google.com/store/apps/details?id=net.quetta.browser) · [Website](https://www.quetta.com/) |
+| **Ultimatum Browser** ⭐ | Open-source (WebExtensions) | [GitHub](https://github.com/gonzazoid/Ultimatum) |
+| **Kiwi Browser** | Legacy / Archived (`.zip`) | [GitHub](https://github.com/kiwibrowser/src.next) · [Google Play](https://play.google.com/store/apps/details?id=com.kiwibrowser.browser) |
+| **Edge Canary** | Eksperimental (`edge://flags`) | [Google Play](https://play.google.com/store/apps/details?id=com.microsoft.emmx.canary) |
+| **Yandex Browser** | Terbatas (per versi) | [Google Play](https://play.google.com/store/apps/details?id=com.yandex.browser) · [GitHub](https://github.com/yandex/browser-extensions) |
+| **Orion Browser** | Kagi Mobile (Chrome/Firefox) | [Google Play](https://play.google.com/store/apps/details?id=com.kagi.orion) |
+| **Flow Browser** | Terbatas | [Google Play](https://play.google.com/store/apps/details?id=com.multibox.flow) |
+| **Mask Browser** | Arsip APK (non-Play Store) | — |
+
 2. Unduh **`XezChess-v1.0.0.zip`** dari halaman [Releases](https://github.com/Xez0/XezChess/releases/latest) *(simpan di folder `Download`)*.
 3. Buka menu browser (⋮) → pilih **Extensions** (Ekstensi).
 4. Aktifkan **Developer mode** di bagian atas halaman Ekstensi.
